@@ -8,6 +8,7 @@ import { Fig, Rich } from "../../components/parts";
 import Reel from "../../components/work/Reel";
 import ProjectScene from "../../components/work/ProjectScene";
 import RememberProject from "../../components/work/RememberProject";
+import ProjectNav from "../../components/work/ProjectNav";
 import { Artifact } from "../../components/home/Artifacts";
 import { FIGURES } from "../../figures";
 import { NOTES, PHOTOS, STAGE } from "../../content";
@@ -23,6 +24,8 @@ function breakAtSlash(v: string) {
 // One order for the whole site, the same as the home page: the six featured projects as they stand on the stage,
 // then the rest as they are listed under "More work".
 const FEATURED = STAGE.map((s) => s.id);
+const featuredNav = FEATURED.flatMap((id) => NOTES.filter((n) => n.id === id)).map((n) => ({ id: n.id, title: n.title }));
+const moreNav = NOTES.filter((n) => !FEATURED.includes(n.id)).sort((a, b) => a.order - b.order).map((n) => ({ id: n.id, title: n.title }));
 const SEQUENCE = [
   ...FEATURED.flatMap((id) => NOTES.filter((n) => n.id === id)),
   ...NOTES.filter((n) => !FEATURED.includes(n.id)).sort((a, b) => a.order - b.order),
@@ -63,38 +66,28 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
   // The award already names the event, so the facts line does not repeat it.
   const facts = [award && award.includes(note.context) ? null : note.context, note.role, note.team, note.when].filter(Boolean).join(" · ");
   const hasScene = STAGE.some((x) => x.id === note.id);
+  const leadPhoto = !F && photos[0];
   // Real material that has no other place on the page: Accordion's screen recording, OSS Scout's guard code.
   const media = STAGE.find((x) => x.id === note.id)?.media;
   const extra = media && (media.kind === "video" || media.kind === "guard") ? media : null;
+  const sections = [
+    { id: "overview", label: "Overview" },
+    { id: "results", label: "Results" },
+    ...(F ? [{ id: hasReel ? "walkthrough" : "demo", label: hasReel ? "Walkthrough" : "Demo" }] : leadPhoto ? [{ id: "photo", label: "Photo" }] : []),
+    { id: "why", label: "Why" },
+    { id: "built", label: "What I built" },
+    ...(photos.length > 0 || extra ? [{ id: "build", label: "From the build" }] : []),
+  ];
 
   return (
     <>
       <SiteHeader current="work" />
       <main id="main">
         <RememberProject id={note.id} />
-        {/* Where you are among the projects, and the way on, wherever you are on the page. */}
-        <nav className="pj-bar" aria-label="Projects">
-          <div className="wrap pj-bar-in">
-            <Link className="pj-bar-back" href={back}><span aria-hidden="true">←</span> All work</Link>
-            <span className="pj-bar-pos"><b className="pj-bar-t">{note.title}</b><span className="num">{at + 1} of {SEQUENCE.length}</span></span>
-            <span className="pj-bar-step">
-              {prev && (
-                <Link href={`/work/${prev.id}/`} rel="prev" aria-label={`Previous project: ${prev.title}`}>
-                  <span aria-hidden="true">←</span><span className="pj-bar-t">{prev.title}</span><span className="pj-bar-s">Prev</span>
-                </Link>
-              )}
-              {next ? (
-                <Link href={`/work/${next.id}/`} rel="next" aria-label={`Next project: ${next.title}`}>
-                  <span className="pj-bar-t">{next.title}</span><span className="pj-bar-s">Next</span><span aria-hidden="true">→</span>
-                </Link>
-              ) : (
-                <Link href={back}>Back to work</Link>
-              )}
-            </span>
-          </div>
-        </nav>
-        <article className="wrap pj">
-          <header className={hasScene ? "pj-head has-scene" : "pj-head"}>
+        <div className="pj-shell">
+          <ProjectNav current={note.id} back={back} sections={sections} featured={featuredNav} more={moreNav} />
+        <article className="pj">
+          <header id="overview" className={hasScene ? "pj-head has-scene" : "pj-head"}>
             <div className="pj-head-text">
               <h1>{note.title}</h1>
               <p className="pj-lede">{note.hook}</p>
@@ -111,7 +104,7 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
             {hasScene && <ProjectScene id={note.id} />}
           </header>
 
-          <section className="pj-results" aria-labelledby="pj-results-h">
+          <section id="results" className="pj-results" aria-labelledby="pj-results-h">
             <h2 id="pj-results-h" className="visually-hidden">Results</h2>
             <ul>
               {note.specs.slice(0, 4).map((sp) => (
@@ -125,7 +118,7 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
           </section>
 
           {F && (
-            <div className="pj-lead">
+            <div id={hasReel ? "walkthrough" : "demo"} className="pj-lead">
               {hasReel ? (
                 <Reel beats={beats} figure={F} title={note.title} caption={note.figure} />
               ) : (
@@ -133,20 +126,20 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
               )}
             </div>
           )}
-          {!F && photos[0] && (
-            <div className="pj-lead pj-lead-photo">
+          {leadPhoto && (
+            <div id="photo" className="pj-lead pj-lead-photo">
               <Fig flush caption={photos[0].cap || note.figure}>
                 <Image src={photos[0].src} width={photos[0].w} height={photos[0].h} alt={photos[0].alt} sizes="(max-width: 900px) 100vw, 900px" priority />
               </Fig>
             </div>
           )}
 
-          <section className="pj-sec" aria-labelledby="pj-why">
+          <section id="why" className="pj-sec" aria-labelledby="pj-why">
             <h2 id="pj-why">Why</h2>
             <p className="pj-why">{note.problem}</p>
           </section>
 
-          <div className="pj-cols">
+          <div id="built" className="pj-cols">
             <section className="pj-col" aria-labelledby="pj-built">
               <h2 id="pj-built">What I built</h2>
               {note.focus && <p className="pj-focus">{note.focus}</p>}
@@ -165,7 +158,7 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
           </div>
 
           {(photos.length > 0 || extra) && (
-            <section className="pj-sec" aria-labelledby="pj-photos">
+            <section id="build" className="pj-sec" aria-labelledby="pj-photos">
               <h2 id="pj-photos">From the build</h2>
               {extra && (
                 <figure className="pj-extra">
@@ -176,7 +169,7 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
               {photos.length > 0 && <div className="pj-photos" data-n={Math.min(photos.length, 3)}>
                 {photos.map((p) => (
                   <Fig key={p.src} flush caption={p.cap}>
-                    <Image className={p.w >= p.h ? "land" : undefined} src={p.src} width={p.w} height={p.h} alt={p.alt} sizes="(max-width: 900px) 100vw, 400px" />
+                    <Image className={p.w >= p.h ? "land" : p.h > 1.6 * p.w ? "tall" : undefined} src={p.src} width={p.w} height={p.h} alt={p.alt} sizes="(max-width: 900px) 100vw, 400px" />
                   </Fig>
                 ))}
               </div>}
@@ -206,6 +199,7 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
             )}
           </nav>
         </article>
+        </div>
       </main>
       <SiteFooter />
     </>

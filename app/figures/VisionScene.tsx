@@ -159,6 +159,7 @@ export default function VisionScene({ beat }: FigureProps) {
   const [fix, setFix] = useState(false);
   const [speak, setSpeak] = useState(false);
   const [noTts, setNoTts] = useState(false);
+  const [mobView, setMobView] = useState<"plan" | "frame">("plan");
   const root = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<string | null>(null);
@@ -252,10 +253,31 @@ export default function VisionScene({ beat }: FigureProps) {
   );
   const msgLine = msg ? `«${msg}»` : "– silent –";
 
+  const nudge = (dx: number, dy: number) => {
+    const target = objs.find((o) => o.id === active) ?? objs[0];
+    if (target) move(target.id, target.x + dx, target.y + dy);
+  };
+
   return (
     <div ref={root} className={`${s.root} ${bm ? s.beat : ""}`}>
-      <div className={s.panels}>
-        <div className={s.panel}>
+      {!bm && (
+        <div className={s.ctl}>
+          <button className={s.btn} aria-pressed={fix} onClick={() => setFix(!fix)}>Edge-clip fix</button>
+          <button className={s.btn} aria-pressed={speak} onClick={toggleSpeak}>Speak {speak ? "on" : "off"}</button>
+          <button className={s.btn} onClick={reset}>Reset</button>
+          {noTts && <span className={s.lbl}>Speech is not available in this browser.</span>}
+        </div>
+      )}
+
+      {!bm && (
+        <div className={s.mobTabs} role="group" aria-label="View">
+          <button type="button" className={s.btn} aria-pressed={mobView === "plan"} onClick={() => setMobView("plan")}>Hallway</button>
+          <button type="button" className={s.btn} aria-pressed={mobView === "frame"} onClick={() => setMobView("frame")}>Camera</button>
+        </div>
+      )}
+
+      <div className={s.panels} data-view={mobView}>
+        <div className={`${s.panel} ${s.panelPlan}`}>
           <div className={s.head}><span>{bm ? "Top view" : "Top view, hallway"}</span>{!bm && <span>Feet</span>}</div>
           <svg ref={svg} viewBox="0 -8 268 308" className={s.plan} role="img" aria-label="Top-down floor plan with the wearer at the bottom, distance zones, and draggable obstacles">
             <defs>
@@ -346,7 +368,7 @@ export default function VisionScene({ beat }: FigureProps) {
           </svg>
         </div>
 
-        <div className={s.panel}>
+        <div className={`${s.panel} ${s.panelFrame}`}>
           <div className={s.head}><span>Camera frame</span>{!bm && <span>720×1280</span>}</div>
           <svg viewBox={bm ? "-30 -60 900 1560" : "-30 -60 780 1560"} className={s.frame} role="img" aria-label="Simulated portrait camera frame with bounding boxes. Boxes that run off the frame edge are clipped.">
             <defs>
@@ -424,9 +446,20 @@ export default function VisionScene({ beat }: FigureProps) {
               <line key={r.o.id} x1={n2(Math.max(0, r.cx - r.w / 2))} x2={n2(Math.min(FW, r.cx + r.w / 2))} y1="0" y2="0" className={s.edge} />
             ))}
           </svg>
-          {!bm && <p className={s.cap}>YOLOv8n · ≈200 ms/frame · conf ≥ 0.45<br /><span className={s.warn}>- - -</span> true extent, off-frame</p>}
         </div>
       </div>
+
+      {!bm && (
+        <div className={s.nudgeBar} aria-label={`Move ${act.o.cls}`}>
+          <span className={s.lbl}>Move <b>{act.o.cls}</b></span>
+          <div className={s.nudgeBtns}>
+            <button type="button" className={s.nudgeBtn} onClick={() => nudge(-0.5, 0)} aria-label={`Move ${act.o.cls} left`}>←</button>
+            <button type="button" className={s.nudgeBtn} onClick={() => nudge(0, 0.5)} aria-label={`Move ${act.o.cls} farther`}>↑</button>
+            <button type="button" className={s.nudgeBtn} onClick={() => nudge(0, -0.5)} aria-label={`Move ${act.o.cls} closer`}>↓</button>
+            <button type="button" className={s.nudgeBtn} onClick={() => nudge(0.5, 0)} aria-label={`Move ${act.o.cls} right`}>→</button>
+          </div>
+        </div>
+      )}
 
       {bm ? (
         <div className={s.info}>
@@ -445,57 +478,54 @@ export default function VisionScene({ beat }: FigureProps) {
           ) : (
             <span className={s.tagChip}>{TAGS[beat] ?? TAGS[0]}</span>
           )}
-
         </div>
       ) : (
-        <div className={s.formula} aria-live="polite">{readout}</div>
-      )}
-
-      {!bm && (
-        <table className={s.tbl}>
-          <thead><tr><th>Object</th><th>Tier</th><th>Est. distance</th><th>Zone</th></tr></thead>
-          <tbody>
-            {[...rows].sort((a, b) => RANK[a.o.tier] - RANK[b.o.tier] || a.estFt - b.estFt).map((r) => (
-              <tr key={r.o.id} className={subject?.o.id === r.o.id ? s.subRow : ""}>
-                <td><i className={s.sw} style={{ borderColor: TIER_C[r.o.tier] }} />{r.o.cls}{subject?.o.id === r.o.id && <b className={s.subTag}> ◀ subject</b>}</td>
-                <td>{r.o.tier}</td>
-                <td>
-                  {!r.detected ? <span className={s.dim}>not in frame</span> : r.suppressed ? <span className={s.warn}>partial view, distance suppressed</span> : (
-                    <>
-                      {r.estFt.toFixed(1)} ft
-                      {r.clipped && <span className={s.warn}> · true {r.trueFt.toFixed(1)} ft ⚠ partial view</span>}
-                    </>
-                  )}
-                </td>
-                <td className={r.detected ? s[r.zone] : s.dim}>
-                  {r.detected ? (r.zone === "WARNING" ? "Warning" : r.zone === "CAUTION" ? "Caution" : "Safe") : "–"}
-                  {r.detected && !r.speaks && r.zone !== "SAFE" && <span className={s.dim}> · low risk, silent</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      {!bm && (
-        <div className={s.say}>
-          <span className={s.lbl}>One announcement per frame</span>
-          <output className={`${s.msg} ${subject?.zone === "WARNING" ? s.msgHot : ""}`} aria-live="polite">
+        <div className={s.say} aria-live="polite">
+          <output className={`${s.msg} ${subject?.zone === "WARNING" ? s.msgHot : ""}`}>
             {msgLine}
           </output>
-          <span className={s.note}>Rank by tier, then distance. 2.5 ft per step. Repeats only when the message changes or after a 3 s cooldown.</span>
+          <span className={s.estLine}>
+            Selected <b>{act.o.cls}</b>:{" "}
+            <b>{!act.detected ? "not in frame" : act.suppressed ? "suppressed (edge clip)" : `${act.estFt.toFixed(1)} ft`}</b>
+            {act.detected && act.clipped && <span className={s.warn}> · true {act.trueFt.toFixed(1)} ft ⚠ partial view</span>}
+            {(!act.detected || !act.clipped) && <span className={s.dim}> · drag inside {CLIP_FT.toFixed(0)} ft to see edge clip</span>}
+          </span>
         </div>
       )}
 
       {!bm && (
-        <div className={s.ctl}>
-          <button className={s.btn} aria-pressed={fix} onClick={() => setFix(!fix)}>Edge-clip fix</button>
-          <button className={s.btn} aria-pressed={speak} onClick={toggleSpeak}>Speak {speak ? "on" : "off"}</button>
-          <button className={s.btn} onClick={reset}>Reset</button>
-          {noTts && <span className={s.lbl}>Speech is not available in this browser.</span>}
-        </div>
+        <details className={s.details}>
+          <summary className={s.summary}>Detection details · d = H·f/h &amp; ranking table</summary>
+          <div className={s.detailsBody}>
+            <div className={s.formula}>{readout}</div>
+            <table className={s.tbl}>
+              <thead><tr><th>Object</th><th>Tier</th><th>Est. distance</th><th>Zone</th></tr></thead>
+              <tbody>
+                {[...rows].sort((a, b) => RANK[a.o.tier] - RANK[b.o.tier] || a.estFt - b.estFt).map((r) => (
+                  <tr key={r.o.id} className={subject?.o.id === r.o.id ? s.subRow : ""}>
+                    <td><i className={s.sw} style={{ borderColor: TIER_C[r.o.tier] }} />{r.o.cls}{subject?.o.id === r.o.id && <b className={s.subTag}> ◀ subject</b>}</td>
+                    <td>{r.o.tier}</td>
+                    <td>
+                      {!r.detected ? <span className={s.dim}>not in frame</span> : r.suppressed ? <span className={s.warn}>partial view, distance suppressed</span> : (
+                        <>
+                          {r.estFt.toFixed(1)} ft
+                          {r.clipped && <span className={s.warn}> · true {r.trueFt.toFixed(1)} ft ⚠ partial view</span>}
+                        </>
+                      )}
+                    </td>
+                    <td className={r.detected ? s[r.zone] : s.dim}>
+                      {r.detected ? (r.zone === "WARNING" ? "Warning" : r.zone === "CAUTION" ? "Caution" : "Safe") : "–"}
+                      {r.detected && !r.speaks && r.zone !== "SAFE" && <span className={s.dim}> · low risk, silent</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className={s.note}>YOLOv8n · ≈200 ms/frame · conf ≥ 0.45 · <span className={s.warn}>- - -</span> true extent, off-frame. Rank by tier, then distance. 2.5 ft per step. Repeats only when the message changes or after a 3 s cooldown.</p>
+          </div>
+        </details>
       )}
-      <p className={`${s.note} ${bm ? s.noteBm : ""}`}>Drag an obstacle inside {CLIP_FT.toFixed(0)} ft: its box runs off the frame, the visible part is shorter, and the estimate goes up.</p>
+      {bm && <p className={`${s.note} ${s.noteBm}`}>Drag an obstacle inside {CLIP_FT.toFixed(0)} ft: its box runs off the frame, the visible part is shorter, and the estimate goes up.</p>}
     </div>
   );
 }

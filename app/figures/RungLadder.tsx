@@ -66,6 +66,7 @@ export default function RungLadder({ beat }: FigureProps) {
           </button>
         ))}
         <span className={s.spacer} />
+        {view === "chart" && <button className={s.btn} onClick={runClimb} aria-label="Climb again">Climb ↑</button>}
         <button className={s.btn} aria-pressed={view === "term"} onClick={() => setView(view === "term" ? "chart" : "term")}>
           {view === "term" ? "Chart" : "Watch it run"}
         </button>
@@ -120,7 +121,6 @@ export default function RungLadder({ beat }: FigureProps) {
               {(!isBeat || beat >= 3) && <span className={s.legItem}><i className={s.kloss} /><span>slower than the rung below</span></span>}
             </span>
           </div>
-          {!isBeat && <button className={s.btn} onClick={runClimb}>Climb again ↑</button>}
         </div>
       ) : (
         <div className={s.term}>

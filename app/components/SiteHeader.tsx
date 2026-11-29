@@ -4,7 +4,7 @@ import { RESUME } from "../content";
 // One header for every page: name, the places to go, the résumé. On a phone the places drop to a second row.
 export default function SiteHeader({ current }: { current?: "work" } = {}) {
   return (
-    <header className="wrap site-head">
+    <header className={current === "work" ? "wrap wrap-wide site-head" : "wrap site-head"}>
       <Link className="me" href="/">Aaditya Desai</Link>
       <nav aria-label="Main">
         <Link href="/#work" aria-current={current === "work" ? "page" : undefined}>Work</Link>

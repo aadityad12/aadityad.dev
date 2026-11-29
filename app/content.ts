@@ -27,6 +27,11 @@ export const PHOTOS: Record<string, Photo[]> = {
     { src: "/projects/alta-overlay.jpg", w: 740, h: 840, alt: "Alta's camera overlay engine marking wires, the hole where the yellow probe goes, and the power rails on a real breadboard", cap: "The overlay marking where the probe goes" },
     { src: "/projects/alta-pod-dock.png", w: 1260, h: 1050, alt: "Top view of the 3D-printed pod dock holding the Arduino Uno and the mini breadboard, with Y B G W probe labels", cap: "The probe pod in its printed dock" },
   ],
+  apextracker: [
+    { src: "/projects/apextracker-dashboard.jpg", w: 600, h: 1300, alt: "ApexTracker's dashboard: today's goals, two of four met, and an eight-week consistency grid", cap: "The dashboard: today's goals and the consistency grid" },
+    { src: "/projects/apextracker-study.jpg", w: 600, h: 1300, alt: "ApexTracker's study session screen with a timer ready to start", cap: "The study timer" },
+    { src: "/projects/apextracker-insights.jpg", w: 600, h: 1300, alt: "ApexTracker's daily insights for one day: money spent, study time and screen time", cap: "Daily insights" },
+  ],
   echo: [
     { src: "/projects/echo-alert.jpg", w: 600, h: 1226, alt: "Echo showing a severe weather alert received over Bluetooth", cap: "An alert received with no internet" },
     { src: "/projects/echo-home.jpg", w: 600, h: 1304, alt: "Echo's home screen listing severe weather alerts received from nearby phones", cap: "Every alert it carried" },

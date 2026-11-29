@@ -6,6 +6,7 @@ import { BASE_FRAME } from "../mascot/frames";
 import { MascotSvg } from "../mascot/MascotSvg";
 import { FramePlayer } from "../mascot/player";
 import { ROLE_CHOICES, setRole, useRole, type RoleChoice } from "../role";
+import { jumpTo } from "../ScrollJumps";
 
 /* Pathfinder at a signpost. Each sign is a real link to the Work section, so it works with no
    script. With scripts, a sign also sorts the work for that kind of role, Pathfinder points at
@@ -102,7 +103,7 @@ export default function HeroScene() {
     const work = document.getElementById("work");
     const pf = wrap.current?.querySelector<HTMLElement>(".scene-pf");
     const p = player.current;
-    const go = () => work?.scrollIntoView({ block: "start" });
+    const go = () => { if (work?.isConnected) jumpTo(work, { focus: true }); };
     if (!p || !pf || walking.current) return go();
 
     // Walk off to the left along the trail, then let the page follow.

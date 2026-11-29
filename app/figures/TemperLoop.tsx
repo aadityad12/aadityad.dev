@@ -74,6 +74,7 @@ export default function TemperLoop() {
       <div className={s.top}>
         <span className={s.badge}>Villain agent, deterministic, offline</span>
         <span className={s.cmd}>make test-integration</span>
+        <span className={s.stepCount}>Step {step} / 5</span>
       </div>
 
       <ol className={s.rail} aria-label="Protocol steps">
@@ -91,32 +92,34 @@ export default function TemperLoop() {
         ))}
       </ol>
 
-      <div className={s.actors} aria-hidden="true">
-        {ACTORS.map(([a, sub]) => (
-          <span key={a} className={cur.actors.includes(a) ? s.act : ""}>
-            {a}<small>{sub}</small>
-          </span>
-        ))}
-      </div>
       <p className={s.msg} aria-live="polite">
         <b>Step {step} · {cur.name}.</b> {cur.msg}
       </p>
 
       <div className={s.body}>
-        <div className={`${s.tree} ${step === 1 ? s.treeOn : ""}`}>
-          <div className={s.head}>Bundle</div>
-          <ul>
-            <li className={s.dir}>bundle/</li>
-            {FILES.map((f) => (
-              <li key={f.path} className={f.dir ? s.dir : ""} style={{ paddingLeft: f.depth === 2 ? 16 : 0 }}>
-                <span className={s.glyph}>{f.glyph}</span>
-                <span className={step >= 4 && f.patched ? s.pf : ""}>{f.path}</span>
-                {step >= 4 && f.patched && <em className={s.patched}>patched</em>}
-              </li>
+        <div className={s.sideCol}>
+          <div className={`${s.tree} ${step === 1 ? s.treeOn : ""}`}>
+            <div className={s.head}>Bundle <span className={`${s.schema} ${step === 1 ? s.schemaOn : ""}`}>Draft 7</span></div>
+            <ul>
+              <li className={s.dir}>bundle/</li>
+              {FILES.map((f) => (
+                <li key={f.path} className={f.dir ? s.dir : ""} style={{ paddingLeft: f.depth === 2 ? 14 : 0 }}>
+                  <span className={s.glyph}>{f.glyph}</span>
+                  <span className={step >= 4 && f.patched ? s.pf : ""}>{f.path}</span>
+                  {step >= 4 && f.patched && <em className={s.patched}>patched</em>}
+                </li>
+              ))}
+            </ul>
+            {step >= 4 && <div className={s.repl}>complete replacement files, applied by the client</div>}
+          </div>
+
+          <div className={s.actors} aria-label="Active actors">
+            {ACTORS.map(([a, sub]) => (
+              <span key={a} className={cur.actors.includes(a) ? s.act : ""}>
+                {a}<small>{sub}</small>
+              </span>
             ))}
-          </ul>
-          <div className={`${s.schema} ${step === 1 ? s.schemaOn : ""}`}>Schema matches Draft 7</div>
-          {step >= 4 && <div className={s.repl}>complete replacement files, applied by the client</div>}
+          </div>
         </div>
 
         <div className={s.table} role="table" aria-label="Harness versus bare baseline by dimension">
@@ -144,7 +147,7 @@ export default function TemperLoop() {
             return (
               <div key={d.name} className={`${s.row} ${rowCls}`} role="row">
                 <span role="cell" className={s.name}>
-                  {d.name}
+                  <span>{d.name}</span>
                   <em className={`${s.tag} ${tc}`}>{tag}</em>
                 </span>
                 <span role="cell">{scored ? <Mark level={LEVEL[sign]} label={`harness ${d.before === "st" ? "not scored" : "mark"}`} /> : <span className={s.pend} />}</span>
@@ -176,8 +179,6 @@ export default function TemperLoop() {
           {auto ? "Stop auto-play" : "Auto-play"}
         </button>
         <button className={s.btn} onClick={() => go(1)}>Reset</button>
-        <span className={s.spacer} />
-        <span className={s.lbl}>Step {step} / 5</span>
       </div>
     </div>
   );

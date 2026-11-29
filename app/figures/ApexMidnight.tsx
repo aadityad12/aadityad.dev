@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "./hooks";
 import s from "./ApexMidnight.module.css";
@@ -54,12 +53,6 @@ function Track({ segs, upTo, children }: { segs: Seg[]; upTo: number; children?:
     </div>
   );
 }
-
-const SHOTS = [
-  { src: "/projects/apextracker-dashboard.jpg", cap: "Dashboard", alt: "ApexTracker dashboard: the day's goals and the consistency heatmap" },
-  { src: "/projects/apextracker-study.jpg", cap: "Study timer", alt: "ApexTracker study timer screen" },
-  { src: "/projects/apextracker-insights.jpg", cap: "Insights", alt: "ApexTracker daily insights screen" },
-];
 
 export default function ApexMidnight() {
   const [fix, setFix] = useState<Fix>("before");
@@ -206,16 +199,6 @@ export default function ApexMidnight() {
         </div>
         </div>
         <p className={s.live} aria-live="polite">{summary}</p>
-      </div>
-
-      <div className={s.shots}>
-        {SHOTS.map((sh) => (
-          <figure key={sh.src} className={s.phone}>
-            <Image src={sh.src} alt={sh.alt} width={600} height={1300} sizes="(max-width: 550px) 30vw, (min-width: 960px) 110px, 140px" />
-            <figcaption>{sh.cap}</figcaption>
-          </figure>
-        ))}
-        <span className={s.shotsLbl}>Real screenshots from the app</span>
       </div>
     </div>
   );

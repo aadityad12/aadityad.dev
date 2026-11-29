@@ -6,6 +6,7 @@ import "./styles/work.css";
 import "./styles/sections.css";
 import "./styles/project.css";
 import { EMAIL, GITHUB, HERO, LINKEDIN } from "./content";
+import ScrollJumps from "./components/ScrollJumps";
 
 const sans = Schibsted_Grotesk({
   variable: "--font-sans",
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
       </head>
       <body>
+        <ScrollJumps />
         <a className="skip-link" href="#main">Skip to content</a>
         {children}
       </body>

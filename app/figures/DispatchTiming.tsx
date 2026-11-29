@@ -157,8 +157,8 @@ export default function DispatchTiming() {
   const pw = W - L - R;
   const t0 = sim.t - SPAN;
   const x = (t: number) => L + (Math.max(t0, Math.min(sim.t, t)) - t0) / SPAN * pw;
-  const Y = { calls: 10, win: 50, mode: 150, hold: 214, axis: 248 };
-  const CH = 24, WH = 76, MH = 30, HH = 20, H = 268;
+  const Y = { calls: 8, win: 40, mode: 118, hold: 174, axis: 202 };
+  const CH = 20, WH = 58, MH = 24, HH = 18, H = 220;
   const yN = (n: number) => Y.win + WH - (Math.min(n, 16) / 16) * WH;
 
   const ticks: number[] = [];
@@ -222,18 +222,18 @@ export default function DispatchTiming() {
             <circle key={p.t} cx={fx(x(p.t))} cy={fx(yN(p.n))} r={2.2} className={p.n > TH ? s.dotHot : s.dot} />
           ))}
 
-          <text x={4} y={Y.mode + 20} className={s.row}>Mode</text>
+          <text x={4} y={Y.mode + 16} className={s.row}>Mode</text>
           {segs.filter((g) => g.on).map((g) => <rect key={g.at} x={fx(x(g.a))} y={yHi} width={fx(x(g.b) - x(g.a))} height={MH} className={s.surgeFill} />)}
           <path d={mode} className={s.wave} />
           {segs.map((g) => x(g.b) - x(g.a) > 70 && (
             <text key={`l${g.at}`} x={fx(x(g.a) + 6)} y={g.on ? yHi + 13 : yLo - 5} className={g.on ? s.stHot : s.st}>{g.on ? "Surge" : "Assisted"}</text>
           ))}
           {sim.modes.filter((md) => md.on && md.t + MIN_SURGE > t0).map((md) => {
-            const a = x(md.t), b = x(md.t + MIN_SURGE), yb = yLo + 12, done = sim.t >= md.t + MIN_SURGE;
+            const a = x(md.t), b = x(md.t + MIN_SURGE), yb = yLo + 10, done = sim.t >= md.t + MIN_SURGE;
             return (
               <g key={`b${md.t}`} className={s.dim}>
                 <path d={`M${fx(a)} ${yb - 4}V${yb + 4}M${fx(a)} ${yb}H${fx(b)}${done ? `M${fx(b)} ${yb - 4}V${yb + 4}` : ""}`} />
-                {b - a > 70 && <text x={fx((a + b) / 2)} y={yb + 14} textAnchor="middle">{done ? "120 s minimum met" : "120 s minimum"}</text>}
+                {b - a > 70 && <text x={fx((a + b) / 2)} y={yb + 13} textAnchor="middle">{done ? "120 s minimum met" : "120 s minimum"}</text>}
               </g>
             );
           })}

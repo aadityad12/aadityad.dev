@@ -288,8 +288,10 @@ export default function AltaBench({ beat }: FigureProps) {
           <span>{NAME[p]}</span>
           <span className={s.gRow}>{row === null ? "off board" : `row ${row}`}</span>
         </div>
-        <div className={`${s.big} ${typeof rd === "object" && rd.float ? s.hotTxt : ""} ${typeof rd !== "object" ? s.dimTxt : ""}`}>{big}</div>
-        <div className={s.sub}>{sub}</div>
+        <div className={s.valRow}>
+          <span className={`${s.big} ${typeof rd === "object" && rd.float ? s.hotTxt : ""} ${typeof rd !== "object" ? s.dimTxt : ""}`}>{big}</span>
+          <span className={s.sub}>{sub}</span>
+        </div>
         <div className={s.scale} aria-hidden="true">
           {showEx && <span className={s.band} style={{ left: pct(ex.lo), width: `${(((ex.hi - ex.lo) / 5.5) * 100 + 1.2).toFixed(2)}%` }} />}
           {typeof rd === "object" && (
@@ -303,9 +305,9 @@ export default function AltaBench({ beat }: FigureProps) {
         <div className={s.gFoot}>
           <span className={s.hold}>
             <span className={s.holdBar}><i key={st[p].n} className={st[p].counted ? s.full : row !== null ? s.filling : ""} /></span>
-            {st[p].counted ? "counted" : "steady 500 ms"}
+            {st[p].counted ? "counted" : "500 ms"}
           </span>
-          {showEx ? <span className={st[p].counted ? (inBand ? s.okTxt : s.hotTxt) : ""}>{ex.txt}{st[p].counted ? (inBand ? " ✓" : " ✕") : ""}</span> : <span className={s.dimTxt}>no expectation set</span>}
+          {showEx ? <span className={st[p].counted ? (inBand ? s.okTxt : s.hotTxt) : ""}>{ex.txt}{st[p].counted ? (inBand ? " ✓" : " ✕") : ""}</span> : <span className={s.dimTxt}>no target</span>}
         </div>
       </div>
     );
@@ -413,6 +415,8 @@ export default function AltaBench({ beat }: FigureProps) {
     );
   }
 
+  const activeLine = [...step.lines].reverse().find((l) => l.who === "Alta") ?? step.lines[step.lines.length - 1];
+
   return (
     <div ref={ref} className={s.root}>
       <div className={s.ctl} role="group" aria-label="Probe controls">
@@ -446,35 +450,46 @@ export default function AltaBench({ beat }: FigureProps) {
         <div className={s.side}>
           {gauge("y")}
           {gauge("b")}
-          <div className={s.ladderBox}>
-            <span className={s.lbl}>Hint ladder</span>
-            <ol className={s.ladder} aria-label={`Hint level: ${LEVELS[Math.min(step.level, 3)]}`}>
-              {LEVELS.map((l, i) => (
-                <li key={l} className={i < step.level ? s.done : i === step.level ? s.cur : ""}>{l}</li>
-              ))}
-            </ol>
-          </div>
         </div>
       </div>
 
-      <div className={s.chat} ref={chat} aria-live="polite">
-        {lines.map((l, i) => (
-          <p key={i} className={s[l.who]}>
-            <b>{l.who === "Bench" ? "·" : l.who}</b>
-            <span>{l.t}</span>
-          </p>
-        ))}
-        {step.reply && <button className={s.btn} onClick={reply}>Student replies: “{step.reply}”</button>}
-        {step.plug && <button className={s.btn} onClick={plug}>Plug in the ground wire</button>}
-        {!step.reply && !step.plug && st.step < 5 && (
-          <p className={s.Bench}><b>·</b><span>Waiting for the {NAME[step.ask!.p].toLowerCase()} probe in row {step.ask!.row}. Click the row or drag the probe tip.</span></p>
-        )}
+      <div className={s.activeBox} aria-live="polite">
+        <div className={s.activeHead}>
+          <span className={s.activeWho}>Alta</span>
+          <ol className={s.ladder} aria-label={`Hint level: ${LEVELS[Math.min(step.level, 3)]}`}>
+            {LEVELS.map((l, i) => (
+              <li key={l} className={i < step.level ? s.done : i === step.level ? s.cur : ""}>{l}</li>
+            ))}
+          </ol>
+        </div>
+        <p className={s.activeTxt}>{activeLine.t}</p>
+        <div className={s.activeAct}>
+          {step.reply && <button className={s.btn} onClick={reply}>Student replies: “{step.reply}”</button>}
+          {step.plug && <button className={s.btn} onClick={plug}>Plug in the ground wire</button>}
+          {!step.reply && !step.plug && st.step < 5 && (
+            <span className={s.waitCue}>Waiting for the {NAME[step.ask!.p].toLowerCase()} probe in row {step.ask!.row} — click the row or drag the probe tip.</span>
+          )}
+          {st.step === 5 && <span className={s.okTxt}>Found and fixed by the student. Alta never gave the answer.</span>}
+        </div>
       </div>
 
-      <div className={s.serial} aria-hidden="true">
-        <span className={s.lbl}>Pod stream, 1 line / 50 ms</span>
-        {serial.map((l, i) => <code key={i}>{l}</code>)}
-      </div>
+      <details className={s.details}>
+        <summary className={s.summary}>Transcript ({lines.length}) &amp; pod serial stream</summary>
+        <div className={s.detailsBody}>
+          <div className={s.chat} ref={chat}>
+            {lines.map((l, i) => (
+              <p key={i} className={s[l.who]}>
+                <b>{l.who === "Bench" ? "·" : l.who}</b>
+                <span>{l.t}</span>
+              </p>
+            ))}
+          </div>
+          <div className={s.serial} aria-hidden="true">
+            <span className={s.lbl}>Pod stream, 1 line / 50 ms</span>
+            {serial.map((l, i) => <code key={i}>{l}</code>)}
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

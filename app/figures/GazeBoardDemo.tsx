@@ -296,12 +296,12 @@ export default function GazeBoardDemo() {
             <span><i className={s.kSm} />EMA-smoothed</span>
           </div>
           <p className={s.note}>Word list: {WORDS.length} words in priority order (the app ships 378). A word matches when its i-th letter falls in the i-th chosen group.</p>
+          <div className={s.log} aria-live="polite">
+            {log.length ? log.map((w, i) => <span key={i}>Said: <b>{w}</b></span>) : <span className={s.dim}>Nothing said yet</span>}
+          </div>
         </div>
       </div>
 
-      <div className={s.log} aria-live="polite">
-        {log.length ? log.map((w, i) => <span key={i}>Said: <b>{w}</b></span>) : <span className={s.dim}>Nothing said yet</span>}
-      </div>
       <div className={s.debug}>
         <span><em>State</em> {STATE_NAME[st.mode]}</span>
         <span><em>Accel</em> NPU</span>

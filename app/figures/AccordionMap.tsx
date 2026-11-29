@@ -307,8 +307,10 @@ export default function AccordionMap({ beat }: FigureProps = {}) {
           history.map(cell)
         )}
       </div>
-      <div className={s.tailLbl}><span>Protected working tail · newest ≈{k(tailTokens)} tokens · never folded</span></div>
-      <div className={`${s.grid} ${s.tail}`} role="group" aria-label="Protected tail">{tail.map(cell)}</div>
+      <div className={s.tailBox}>
+        <div className={s.tailLbl}>Protected working tail · newest ≈{k(tailTokens)} tokens · never folded</div>
+        <div className={s.grid} role="group" aria-label="Protected tail">{tail.map(cell)}</div>
+      </div>
 
       <div className={s.inspect} aria-live="polite">
         {hb ? (
@@ -317,10 +319,10 @@ export default function AccordionMap({ beat }: FigureProps = {}) {
             <b>{KIND_NAME[hb.kind]}</b>
             <span>{hFolded ? `{#${hb.code} FOLDED} · ${DIGEST} tokens` : `${k(hb.tokens)} tokens`}</span>
             <span className={s.dim}>{hb.label}</span>
-            <span className={s.dim}>relevance {hb.rel.toFixed(2)}</span>
+            <span className={s.dim}>rel {hb.rel.toFixed(2)}</span>
           </>
         ) : (
-          <span className={s.dim}>Point at a block to inspect it. Tap or click to fold or unfold. Folding keeps the full block on disk.</span>
+          <span className={s.dim}>Point at a block to inspect it. Click to fold or unfold — full block stays on disk.</span>
         )}
       </div>
 
@@ -328,36 +330,27 @@ export default function AccordionMap({ beat }: FigureProps = {}) {
         <button className={s.btn} onClick={conduct} disabled={running}>Run conductor ▶</button>
         <button className={s.btn} aria-pressed={mode === "compact"} onClick={() => { reset(); setMode("compact"); }}>/compact</button>
         <button className={s.btn} onClick={reset}>Reset</button>
-        <span className={s.stages} aria-label="Relevance pipeline">
-          {["keyword", "bi-encoder", "cross-encoder"].map((n, i) => (
-            <span key={n} className={stage >= i ? s.stOn : ""}>{i + 1} {n}</span>
-          ))}
-        </span>
+        <span className={s.rec}>Recoverable: <b>{recoverable}</b> / {history.length}</span>
       </div>
 
-      <div className={s.foot}>
-        <span className={s.readout}>Recoverable: <b>{recoverable}</b> / {history.length} old blocks</span>
-        <span className={s.legend}>
-          {(Object.keys(KIND_NAME) as Kind[]).map((kk) => (
-            <span key={kk}><i className={`${s.sw} ${s[kk]}`} />{KIND_NAME[kk]}</span>
-          ))}
-          <span><i className={s.dieKey}>⚅</i>pips = size</span>
-        </span>
-      </div>
-
-      <div className={s.bench}>
-        <span className={s.lbl}>SlopCodeBench at 100K tokens</span>
-        <div className={s.benchRow}>
-          <span>Accordion</span>
-          <span className={s.pips}>{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={i < 5 ? s.pass : ""} />)}</span>
-          <b>5 / 6</b>
+      <details className={s.details}>
+        <summary className={s.summary}>
+          Legend &amp; ranking pipeline{stage >= 0 ? ` · ${["1 keyword", "2 bi-encoder", "3 cross-encoder", "done"][stage]}` : ""}
+        </summary>
+        <div className={s.detailsBody}>
+          <div className={s.stages} aria-label="Relevance pipeline">
+            {["keyword", "bi-encoder", "cross-encoder"].map((n, i) => (
+              <span key={n} className={stage >= i ? s.stOn : ""}>{i + 1} {n}</span>
+            ))}
+          </div>
+          <div className={s.legend}>
+            {(Object.keys(KIND_NAME) as Kind[]).map((kk) => (
+              <span key={kk}><i className={`${s.sw} ${s[kk]}`} />{KIND_NAME[kk]}</span>
+            ))}
+            <span><i className={s.dieKey}>⚅</i>pips = size</span>
+          </div>
         </div>
-        <div className={s.benchRow}>
-          <span>Naive compaction</span>
-          <span className={s.pips}>{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={i < 2 ? s.pass : ""} />)}</span>
-          <b>2 / 6</b>
-        </div>
-      </div>
+      </details>
     </div>
   );
 }

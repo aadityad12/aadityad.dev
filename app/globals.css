@@ -59,6 +59,10 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+@media (max-width: 999px) {
+  html:has(.pn-sheet:modal) { overflow: hidden; }
+}
+
 body {
   margin: 0;
   font-family: var(--sans);
@@ -88,6 +92,7 @@ strong, b { font-weight: 700; }
 .skip-link:focus { top: 10px; }
 
 .wrap { max-width: calc(var(--page) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+.wrap.wrap-wide { max-width: calc(1440px + 2 * var(--gutter)); }
 
 /* ---------- buttons and links ---------- */
 .btn {

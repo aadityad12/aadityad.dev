@@ -181,6 +181,8 @@ export default function ScoutInterlock() {
     later(() => setPressed(false), Math.max(0, 500 - held));
   };
 
+  const latest = log[log.length - 1];
+
   return (
     <div className={s.root}>
       <ol className={s.night} aria-label="Timeline, not to scale">
@@ -190,44 +192,55 @@ export default function ScoutInterlock() {
         <li className={pressed || merged ? s.nowOn : ""}><b>you</b> tap</li>
       </ol>
 
-      <div className={s.board}>
-        {[WIDE, NARROW].map((L) => (
-          <div key={L.key} className={`${s.wrap} ${s[L.key]}`}>
-            <Schematic L={L} pressed={pressed} attempt={attempt} merged={merged} />
-            <span aria-hidden="true" className={s.hit}
-              style={{ left: `${((L.swHit[0] / +L.vb.split(" ")[2]) * 100).toFixed(2)}%`, top: `${((L.swHit[1] / +L.vb.split(" ")[3]) * 100).toFixed(2)}%`, width: `${((L.swHit[2] / +L.vb.split(" ")[2]) * 100).toFixed(2)}%`, height: `${((L.swHit[3] / +L.vb.split(" ")[3]) * 100).toFixed(2)}%` }}
-              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(); }}
-              onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()} />
+      <div className={s.stage}>
+        <div className={s.board}>
+          {[WIDE, NARROW].map((L) => (
+            <div key={L.key} className={`${s.wrap} ${s[L.key]}`}>
+              <Schematic L={L} pressed={pressed} attempt={attempt} merged={merged} />
+              <span aria-hidden="true" className={s.hit}
+                style={{ left: `${((L.swHit[0] / +L.vb.split(" ")[2]) * 100).toFixed(2)}%`, top: `${((L.swHit[1] / +L.vb.split(" ")[3]) * 100).toFixed(2)}%`, width: `${((L.swHit[2] / +L.vb.split(" ")[2]) * 100).toFixed(2)}%`, height: `${((L.swHit[3] / +L.vb.split(" ")[3]) * 100).toFixed(2)}%` }}
+                onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(); }}
+                onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()} />
+            </div>
+          ))}
+        </div>
+
+        <div className={s.side}>
+          <div className={`${s.latest} ${latest?.kind ? s[latest.kind] : ""}`} aria-live="polite">
+            <span className={s.latestLbl}>Latest · {latest?.t} {latest?.who}</span>
+            <p className={s.latestMsg}>{status}</p>
           </div>
-        ))}
+
+          <div className={s.ctl}>
+            <button className={`${s.btn} ${s.tap}`} data-keys aria-pressed={pressed}
+              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(); }}
+              onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()}
+              onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) press(); } }}
+              onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(); } }}
+              onBlur={release}
+              onClick={(e) => { if (e.detail === 0 && !pressed) { press(); later(() => setPressed(false), 500); } }}>
+              Hold S1 · your tap
+            </button>
+            <button className={s.btn} onClick={tryPost} disabled={attempt === "flow"}>Agent tries to post</button>
+            <button className={s.btn} onClick={() => { timers.current.forEach(clearTimeout); timers.current = []; setPressed(false); setAttempt("idle"); setMerged(false); setLog(NIGHT); minute.current = 12; tries.current = 0; setStatus("Reset. Switch open."); }}>Reset</button>
+          </div>
+
+          <div className={s.chips}>
+            <span><b>1</b> write path</span>
+            <span><b>≈280</b> tests</span>
+            <span>merged: <b>Soup</b> 9.8k★ · <b>fusioncore</b> 380★</span>
+          </div>
+        </div>
       </div>
 
-      <div className={s.ctl}>
-        <button className={s.btn} onClick={tryPost} disabled={attempt === "flow"}>Agent tries to post</button>
-        <button className={`${s.btn} ${s.tap}`} data-keys aria-pressed={pressed}
-          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(); }}
-          onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()}
-          onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) press(); } }}
-          onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(); } }}
-          onBlur={release}
-          onClick={(e) => { if (e.detail === 0 && !pressed) { press(); later(() => setPressed(false), 500); } }}>
-          Hold S1 · your tap
-        </button>
-        <button className={s.btn} onClick={() => { timers.current.forEach(clearTimeout); timers.current = []; setPressed(false); setAttempt("idle"); setMerged(false); setLog(NIGHT); minute.current = 12; tries.current = 0; setStatus("Reset. Switch open."); }}>Reset</button>
-      </div>
-
-      <div className={s.log} role="log" aria-label="Run log">
-        {log.map((l, i) => (
-          <div key={`${l.t}-${i}`} className={l.kind ? s[l.kind] : ""}><span>{l.t}</span><span>{l.who}</span><span>{l.msg}</span></div>
-        ))}
-      </div>
-      <p className="visually-hidden" aria-live="polite">{status}</p>
-
-      <div className={s.chips}>
-        <span><b>1</b> write path</span>
-        <span><b>≈280</b> tests</span>
-        <span>merged upstream: <b>Soup</b> 9.8k★ · <b>fusioncore</b> 380★</span>
-      </div>
+      <details className={s.details}>
+        <summary className={s.summary}>Run log ({log.length} events)</summary>
+        <div className={s.log} role="log" aria-label="Run log">
+          {log.map((l, i) => (
+            <div key={`${l.t}-${i}`} className={l.kind ? s[l.kind] : ""}><span>{l.t}</span><span>{l.who}</span><span>{l.msg}</span></div>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }

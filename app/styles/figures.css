@@ -1,9 +1,9 @@
 /* The frame around every figure, photo and video. Figure internals live in app/figures/*.module.css. */
 .fig { margin: 0; }
-.fig-body { background: var(--card); border: 1px solid var(--hair); border-radius: var(--r-lg); padding: clamp(14px, 2.4vw, 28px); overflow: hidden; }
+.fig-body { background: var(--card); border: 1px solid var(--hair); border-radius: var(--r-lg); padding: clamp(14px, 1.6vw, 20px); overflow: hidden; }
 .fig-body.flush { padding: 0; }
 .fig-body.flush img, .fig-body.flush video { display: block; width: 100%; height: auto; }
-.fig-cap { margin-top: 12px; font-size: 15px; line-height: 1.45; color: var(--muted); max-width: 46em; }
+.fig-cap { margin-top: 10px; font-size: 14.5px; line-height: 1.4; color: var(--muted); max-width: 46em; }
 
 /* ---------- project scenes: hand-drawn stories starring Pathfinder ---------- */
 .scene-svg { display: block; width: 100%; height: auto; overflow: visible; }

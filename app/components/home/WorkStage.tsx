@@ -142,22 +142,31 @@ export default function WorkStage({ items }: { items: StageItem[] }) {
               >
                 <header className="wk-panel-head">
                   <h3>
-                    <Link href={`/work/${it.id}/`}>{it.title}</Link>
+                    <Link href={`/work/${it.id}/`}>
+                      <span className="wk-open-t">{it.title}</span>
+                      <svg className="wk-go" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M3.5 10h12.5M11.5 5l5 5-5 5" stroke="currentColor" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </Link>
                   </h3>
                   <p className="wk-tab-k">{it.tag}</p>
                 </header>
                 <div className="wk-media">{it.visual}</div>
                 <div className="wk-foot">
-                  <p className="wk-hook">{it.hook}</p>
+                  {/* The project's name opens it, as every other project row on the page does. */}
                   <div className="wk-foot-row">
+                    <Link className="wk-open" href={`/work/${it.id}/`}>
+                      <span className="wk-open-t">{it.title}</span>
+                      <svg className="wk-go" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M3.5 10h12.5M11.5 5l5 5-5 5" stroke="currentColor" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </Link>
                     <p className="wk-num">
                       <b>{it.value}</b>
                       <span>{it.label}</span>
                     </p>
-                    <Link className="btn wk-open" href={`/work/${it.id}/`}>
-                      Read the case study<span className="visually-hidden">: {it.title}</span> <span aria-hidden="true">→</span>
-                    </Link>
                   </div>
+                  <p className="wk-hook">{it.hook}</p>
                 </div>
               </article>
             );
