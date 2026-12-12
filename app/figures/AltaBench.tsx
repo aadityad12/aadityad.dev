@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ALTA } from "../alta";
 import type { FigureProps } from ".";
-import { commas, mulberry32, useInView, useReducedMotion } from "./hooks";
+import { commas, mulberry32, useCoarsePointer, useInView, useReducedMotion, useSmallFigure } from "./hooks";
 import s from "./AltaBench.module.css";
 
 type P = "y" | "b";
@@ -164,10 +164,14 @@ export default function AltaBench({ beat }: FigureProps) {
   const [hover, setHover] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const chat = useRef<HTMLDivElement>(null);
   const hold = useRef<Partial<Record<P, number>>>({});
   const inView = useInView(ref);
   const reduced = useReducedMotion();
+  const small = useSmallFigure();
+  const coarse = useCoarsePointer();
+  const compact = small || coarse;
 
   useEffect(() => {
     if (bm || !inView || reduced) return;
@@ -213,13 +217,14 @@ export default function AltaBench({ beat }: FigureProps) {
     setCursor(15);
   };
 
-  const toSvg = (e: PointerEvent<SVGSVGElement>) => {
-    const b = e.currentTarget.getBoundingClientRect();
+  const toSvg = (e: PointerEvent) => {
+    const b = svgRef.current!.getBoundingClientRect();
     return { x: ((e.clientX - b.left) / b.width) * VW, y: ((e.clientY - b.top) / b.height) * VH };
   };
   const rowAt = (x: number, y: number) => (y > 316 ? null : Math.min(24, Math.max(8, Math.round((x - 44) / 22) + 8)));
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
     const t = e.target as Element;
+    if (e.pointerType === "touch" && compact) return;
     if (t.closest("[data-ghost]")) { plug(); return; }
     const pr = t.closest("[data-probe]")?.getAttribute("data-probe") as P | undefined;
     const { x, y } = toSvg(e);
@@ -229,10 +234,10 @@ export default function AltaBench({ beat }: FigureProps) {
     e.currentTarget.setPointerCapture(e.pointerId);
     setDrag({ p, row: rowAt(x, y) });
   };
-  const onMove = (e: PointerEvent<SVGSVGElement>) => {
+  const onMove = (e: PointerEvent) => {
     const { x, y } = toSvg(e);
     const r = rowAt(x, y);
-    if (drag) { if (r !== drag.row) setDrag({ ...drag, row: r }); } else if (r !== hover) setHover(r);
+    if (drag) { if (r !== drag.row) setDrag({ ...drag, row: r }); } else if (e.pointerType !== "touch" && r !== hover) setHover(r);
   };
   const onUp = () => {
     if (!drag) return;
@@ -282,11 +287,11 @@ export default function AltaBench({ beat }: FigureProps) {
     const big = rd === "parked" ? "–" : rd === "nc" ? "no contact" : rd.float && reduced ? "4.0–5.0 V" : `${v.toFixed(2)} V`;
     const sub = rd === "parked" ? "parked" : rd === "nc" ? "row not in the circuit" : rd.float && reduced ? "floating · jumps between 4 and 5 V" : `${rd.float ? "floating · " : ""}min ${(rd.min / 1000).toFixed(2)} · max ${(rd.max / 1000).toFixed(2)}`;
     return (
-      <div className={`${s.gauge} ${sel === p ? s.gSel : ""}`} key={p}>
+      <div className={`${s.gauge} ${rd === "parked" ? s.parked : ""} ${sel === p ? s.gSel : ""}`} key={p}>
         <div className={s.gHead}>
           <i style={{ background: COLOR[p] }} />
           <span>{NAME[p]}</span>
-          <span className={s.gRow}>{row === null ? "off board" : `row ${row}`}</span>
+          <span className={s.gRow}>{row === null ? (compact ? "parked" : "off board") : `row ${row}`}</span>
         </div>
         <div className={s.valRow}>
           <span className={`${s.big} ${typeof rd === "object" && rd.float ? s.hotTxt : ""} ${typeof rd !== "object" ? s.dimTxt : ""}`}>{big}</span>
@@ -314,7 +319,7 @@ export default function AltaBench({ beat }: FigureProps) {
   };
 
   const boardSvg = (
-          <svg viewBox={bm ? BEAT_VIEW[beat] : `0 0 ${VW} ${VH}`} role="img" aria-label={bm ? BEAT_LABEL[beat] : BOARD_LABEL} {...(bm ? {} : { onPointerDown: onDown, onPointerMove: onMove, onPointerUp: onUp, onPointerCancel: () => setDrag(null), onPointerLeave: () => setHover(null) })}>
+          <svg ref={svgRef} viewBox={bm ? BEAT_VIEW[beat] : `0 0 ${VW} ${VH}`} role="img" aria-label={bm ? BEAT_LABEL[beat] : BOARD_LABEL} {...(bm ? {} : { onPointerDown: onDown, onPointerMove: onMove, onPointerUp: onUp, onPointerCancel: () => setDrag(null), onPointerLeave: () => setHover(null) })}>
             <defs>
               <radialGradient id={glow}>
                 <stop offset="0" stopColor="var(--red)" stopOpacity="0" />
@@ -363,7 +368,7 @@ export default function AltaBench({ beat }: FigureProps) {
                 <path d={`M${X(20)} ${TOP_Y[0]} C${X(20)} 64 ${X(19)} 64 ${X(19)} ${MINUS}`} />
                 <rect x={X(19) - 12} y={MINUS - 8} width={X(20) - X(19) + 24} height={TOP_Y[0] - MINUS + 16} fill="transparent" stroke="none" />
                 <rect x={X(19) - 132} y="37" width="124" height="11" className={s.ghostBg} />
-                <text x={X(19) - 10} y="46" className={`${s.t} ${s.ghostTxt}`}>{step.plug ? "Click to plug the ground wire" : "Ground wire missing"}</text>
+                <text x={X(19) - 10} y="46" className={`${s.t} ${s.ghostTxt}`}>{step.plug ? (compact ? "Plug the ground wire" : "Click to plug the ground wire") : "Ground wire missing"}</text>
               </g>
             )}
 
@@ -417,6 +422,28 @@ export default function AltaBench({ beat }: FigureProps) {
 
   const activeLine = [...step.lines].reverse().find((l) => l.who === "Alta") ?? step.lines[step.lines.length - 1];
 
+  const instruction = (
+    <div className={s.activeBox} aria-live="polite">
+      <div className={s.activeHead}>
+        <span className={s.activeWho}>Alta</span>
+        <ol className={s.ladder} aria-label={`Hint level: ${LEVELS[Math.min(step.level, 3)]}`}>
+          {LEVELS.map((l, i) => (
+            <li key={l} className={i < step.level ? s.done : i === step.level ? s.cur : ""}>{l}</li>
+          ))}
+        </ol>
+      </div>
+      <p className={s.activeTxt}>{activeLine.t}</p>
+      <div className={s.activeAct}>
+        {step.reply && <button className={s.btn} onClick={reply}>Student replies: “{step.reply}”</button>}
+        {step.plug && <button className={s.btn} onClick={plug}>Plug in the ground wire</button>}
+        {!step.reply && !step.plug && st.step < 5 && (
+          <span className={s.waitCue}>Waiting for the {NAME[step.ask!.p].toLowerCase()} probe in row {step.ask!.row}{compact ? ". Choose a row below or drag the probe tip." : " — click the row or drag the probe tip."}</span>
+        )}
+        {st.step === 5 && <span className={s.okTxt}>Found and fixed by the student. Alta never gave the answer.</span>}
+      </div>
+    </div>
+  );
+
   return (
     <div ref={ref} className={s.root}>
       <div className={s.ctl} role="group" aria-label="Probe controls">
@@ -444,8 +471,41 @@ export default function AltaBench({ beat }: FigureProps) {
           onKeyDown={onKey}
           aria-label={`Breadboard. ${NAME[sel]} probe selected, cursor on row ${cursor}. Left and right arrows move the cursor, Enter places the probe, Y or B selects a probe, Escape parks it.`}
         >
-          {boardSvg}
+          {compact ? (
+            <div className={s.boardArt}>
+              {boardSvg}
+              {(["b", "y"] as P[]).map((p) => {
+                const row = rowOf(p);
+                const x = row === null ? EXIT[p] : X(row);
+                const y = row === null ? 320 : tipY(st, p, row);
+                return (
+                  <span key={p} className={s.touchHandle} aria-hidden="true" data-handle={p}
+                    style={{ left: `${x / VW * 100}%`, top: `${(y + 6) / VH * 100}%` }}
+                    onPointerDown={(e) => {
+                      if (!e.isPrimary) return;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setSel(p);
+                      setDrag({ p, row: st[p].row });
+                    }}
+                    onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)} />
+                );
+              })}
+            </div>
+          ) : boardSvg}
         </div>
+
+        {compact && instruction}
+
+        {compact && (
+          <div className={s.rowPicker} role="group" aria-label={`Place the ${NAME[sel].toLowerCase()} probe`}>
+            <button className={s.btn} aria-label="Previous row" disabled={cursor === ROWS[0]} onClick={() => setCursor(cursor - 1)}>−</button>
+            <select aria-label="Probe row" value={cursor} onChange={(e) => setCursor(Number(e.target.value))}>
+              {ROWS.map((row) => <option key={row} value={row}>Row {row}</option>)}
+            </select>
+            <button className={s.btn} aria-label="Next row" disabled={cursor === ROWS[ROWS.length - 1]} onClick={() => setCursor(cursor + 1)}>+</button>
+            <button className={s.btn} onClick={() => place(sel, cursor)}>Place {NAME[sel].toLowerCase()}</button>
+          </div>
+        )}
 
         <div className={s.side}>
           {gauge("y")}
@@ -453,25 +513,7 @@ export default function AltaBench({ beat }: FigureProps) {
         </div>
       </div>
 
-      <div className={s.activeBox} aria-live="polite">
-        <div className={s.activeHead}>
-          <span className={s.activeWho}>Alta</span>
-          <ol className={s.ladder} aria-label={`Hint level: ${LEVELS[Math.min(step.level, 3)]}`}>
-            {LEVELS.map((l, i) => (
-              <li key={l} className={i < step.level ? s.done : i === step.level ? s.cur : ""}>{l}</li>
-            ))}
-          </ol>
-        </div>
-        <p className={s.activeTxt}>{activeLine.t}</p>
-        <div className={s.activeAct}>
-          {step.reply && <button className={s.btn} onClick={reply}>Student replies: “{step.reply}”</button>}
-          {step.plug && <button className={s.btn} onClick={plug}>Plug in the ground wire</button>}
-          {!step.reply && !step.plug && st.step < 5 && (
-            <span className={s.waitCue}>Waiting for the {NAME[step.ask!.p].toLowerCase()} probe in row {step.ask!.row} — click the row or drag the probe tip.</span>
-          )}
-          {st.step === 5 && <span className={s.okTxt}>Found and fixed by the student. Alta never gave the answer.</span>}
-        </div>
-      </div>
+      {!compact && instruction}
 
       <details className={s.details}>
         <summary className={s.summary}>Transcript ({lines.length}) &amp; pod serial stream</summary>

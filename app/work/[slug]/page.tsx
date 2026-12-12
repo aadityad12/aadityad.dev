@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,7 +12,7 @@ import RememberProject from "../../components/work/RememberProject";
 import ProjectNav from "../../components/work/ProjectNav";
 import { Artifact } from "../../components/home/Artifacts";
 import { FIGURES } from "../../figures";
-import { NOTES, PHOTOS, STAGE } from "../../content";
+import { NOTES, PHOTOS, PORTFOLIO, STAGE } from "../../content";
 
 export const dynamicParams = false;
 
@@ -21,9 +22,7 @@ function breakAtSlash(v: string) {
   return parts.map((p, i) => (i < parts.length - 1 ? <span key={i}>{p}/<wbr /></span> : <span key={i}>{p}</span>));
 }
 
-// One order for the whole site, the same as the home page: the six featured projects as they stand on the stage,
-// then the rest as they are listed under "More work".
-const FEATURED = STAGE.map((s) => s.id);
+const FEATURED = PORTFOLIO.projects.map(project => project.id);
 const featuredNav = FEATURED.flatMap((id) => NOTES.filter((n) => n.id === id)).map((n) => ({ id: n.id, title: n.title }));
 const moreNav = NOTES.filter((n) => !FEATURED.includes(n.id)).sort((a, b) => a.order - b.order).map((n) => ({ id: n.id, title: n.title }));
 const SEQUENCE = [
@@ -129,7 +128,15 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
           {leadPhoto && (
             <div id="photo" className="pj-lead pj-lead-photo">
               <Fig flush caption={photos[0].cap || note.figure}>
-                <Image src={photos[0].src} width={photos[0].w} height={photos[0].h} alt={photos[0].alt} sizes="(max-width: 900px) 100vw, 900px" priority />
+                <Image
+                  style={{ "--w": photos[0].w, "--h": photos[0].h } as CSSProperties}
+                  src={photos[0].src}
+                  width={photos[0].w}
+                  height={photos[0].h}
+                  alt={photos[0].alt}
+                  sizes="(max-width: 900px) 100vw, 900px"
+                  priority
+                />
               </Fig>
             </div>
           )}
@@ -169,7 +176,15 @@ export default async function WorkPage({ params }: { params: Promise<{ slug: str
               {photos.length > 0 && <div className="pj-photos" data-n={Math.min(photos.length, 3)}>
                 {photos.map((p) => (
                   <Fig key={p.src} flush caption={p.cap}>
-                    <Image className={p.w >= p.h ? "land" : p.h > 1.6 * p.w ? "tall" : undefined} src={p.src} width={p.w} height={p.h} alt={p.alt} sizes="(max-width: 900px) 100vw, 400px" />
+                    <Image
+                      className={p.w >= p.h ? "land" : p.h > 1.6 * p.w ? "tall" : undefined}
+                      style={{ "--w": p.w, "--h": p.h } as CSSProperties}
+                      src={p.src}
+                      width={p.w}
+                      height={p.h}
+                      alt={p.alt}
+                      sizes="(max-width: 900px) 100vw, 400px"
+                    />
                   </Fig>
                 ))}
               </div>}

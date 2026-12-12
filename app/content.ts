@@ -90,6 +90,19 @@ export type AppNote = {
 };
 
 // The hero. `lead` is also the page description; the hero component repeats it with a link on each phrase.
+export const PORTFOLIO = {
+  status: "Open to Summer 2027 internships",
+  introduction: "I’m a computer engineering student at San José State University. I build developer tools, compilers, and embedded systems.",
+  projects: [
+    { id: "accordion", proof: "UC Berkeley AI Hackathon · Sponsor Track winner", summary: "I built the policy that lets a coding agent fold away context it doesn’t need and bring it back later." },
+    { id: "rung", proof: "Fibonacci: JIT 38.84× faster than tree-walker", summary: "I built five ways to run the same language in C++, from a tree-walking interpreter to a handwritten ARM64 JIT." },
+    { id: "visionassist", proof: "~200 ms per frame on a Raspberry Pi 5", summary: "I led software for a wearable that spots obstacles and tells blind users how many steps away they are, fully offline." },
+  ],
+  about: "I’m from India, and I got into engineering by programming VEX robots in RobotC. At San José State, I wrote the control code for my team’s robot. It finished the course in 14.41 seconds, the fastest run in our section. The next semester I was back in the same lab, this time as a TA.",
+  lab: "Watching students wait for help with a circuit gave me the idea for Alta. It reads the voltage on a real breadboard and talks a student through finding the fault.",
+  contact: "I’m based in Santa Clara, CA and open to relocating for Summer 2027.",
+};
+
 export const HERO = {
   who: "Computer engineering at San José State, looking for a Summer 2027 internship",
   lead: "I build things like tools that keep AI coding agents on track, a lab assistant that walks students to the fault in their circuit, and a wearable that tells a blind person what's ahead.",

@@ -16,14 +16,27 @@ export function useInView(ref: RefObject<Element | null>, margin = "0px") {
 }
 
 const RM = "(prefers-reduced-motion: reduce)";
-const subscribeRM = (cb: () => void) => {
-  const mq = matchMedia(RM);
+const COARSE = "(pointer: coarse)";
+const SMALL = "(max-width: 560px)";
+const subscribeMedia = (query: string) => (cb: () => void) => {
+  const mq = matchMedia(query);
   mq.addEventListener("change", cb);
   return () => mq.removeEventListener("change", cb);
 };
+const subscribeRM = subscribeMedia(RM);
+const subscribeCoarse = subscribeMedia(COARSE);
+const subscribeSmall = subscribeMedia(SMALL);
 
 export function useReducedMotion() {
   return useSyncExternalStore(subscribeRM, () => matchMedia(RM).matches, () => false);
+}
+
+export function useCoarsePointer() {
+  return useSyncExternalStore(subscribeCoarse, () => matchMedia(COARSE).matches, () => false);
+}
+
+export function useSmallFigure() {
+  return useSyncExternalStore(subscribeSmall, () => matchMedia(SMALL).matches, () => false);
 }
 
 /** Locale-independent thousands separator; toLocaleString can differ between server and client. */

@@ -1,9 +1,9 @@
 /* The frame around every figure, photo and video. Figure internals live in app/figures/*.module.css. */
 .fig { margin: 0; }
-.fig-body { background: var(--card); border: 1px solid var(--hair); border-radius: var(--r-lg); padding: clamp(14px, 1.6vw, 20px); overflow: hidden; }
+.fig-body { background: var(--card); border: 1px solid var(--hair); border-radius: var(--r-lg); padding: clamp(14px, 1.6vw, calc(20 * var(--s))); overflow: hidden; }
 .fig-body.flush { padding: 0; }
 .fig-body.flush img, .fig-body.flush video { display: block; width: 100%; height: auto; }
-.fig-cap { margin-top: 10px; font-size: 14.5px; line-height: 1.4; color: var(--muted); max-width: 46em; }
+.fig-cap { margin-top: calc(10 * var(--s)); font-size: calc(14.5 * var(--s)); line-height: 1.4; color: var(--muted); max-width: 46em; }
 
 /* ---------- project scenes: hand-drawn stories starring Pathfinder ---------- */
 .scene-svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -43,3 +43,25 @@
 .sc-app { font-size: 18px; fill: var(--ink); }
 .sc-day { fill: var(--ink); stroke: none; }
 .sc-today { fill: var(--red); stroke: none; }
+
+@media (max-width: 999px), (pointer: coarse) {
+  .fig-body summary { min-block-size: 44px; }
+  .fig-body .btn { min-inline-size: 44px; }
+}
+
+@media (max-width: 480px) {
+  .scene-svg :is(.sc-say, .sc-note, .sc-word, .sc-app, .sc-num, .sc-tag, .sc-count, .sc-shelf-text, .sc-need, .sc-rung) {
+    font-size: 31px;
+  }
+  .scene-svg .sc-say {
+    letter-spacing: -0.6px; transform: scaleX(0.84);
+    transform-box: fill-box; transform-origin: center;
+  }
+  .scene-svg :is(.sc-word, .sc-app, .sc-note) {
+    transform: scaleX(0.86); transform-box: fill-box; transform-origin: left;
+  }
+  .scene-svg :is(.sc-word, .sc-app, .sc-note)[text-anchor="middle"] { transform-origin: center; }
+  :is(.plate-art, main[aria-label="Signal plates"]) svg[data-plate][viewBox] text:not(.speed) {
+    font-size: 29px;
+  }
+}

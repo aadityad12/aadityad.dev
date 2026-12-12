@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "./hooks";
+import { useReducedMotion, useSmallFigure } from "./hooks";
 import s from "./ScoutInterlock.module.css";
 
 type P = [number, number];
@@ -182,16 +182,42 @@ export default function ScoutInterlock() {
   };
 
   const latest = log[log.length - 1];
+  const compact = useSmallFigure();
+
+  const timeline = (
+    <ol className={s.night} aria-label="Timeline, not to scale">
+      <li><b>9 PM</b> scan</li>
+      <li><b>then</b> drafts</li>
+      <li><b>8 AM</b> email</li>
+      <li className={pressed || merged ? s.nowOn : ""}><b>you</b> tap</li>
+    </ol>
+  );
+  const controls = (
+    <div className={s.ctl}>
+      <button className={`${s.btn} ${s.tap}`} data-keys aria-pressed={pressed}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(); }}
+        onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) press(); } }}
+        onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(); } }}
+        onBlur={release}
+        onClick={(e) => { if (e.detail === 0 && !pressed) { press(); later(() => setPressed(false), 500); } }}>
+        {compact ? "Hold S1" : "Hold S1 · your tap"}
+      </button>
+      <button className={s.btn} onClick={tryPost} disabled={attempt === "flow"}>Agent tries to post</button>
+      <button className={s.btn} onClick={() => { timers.current.forEach(clearTimeout); timers.current = []; setPressed(false); setAttempt("idle"); setMerged(false); setLog(NIGHT); minute.current = 12; tries.current = 0; setStatus("Reset. Switch open."); }}>Reset</button>
+    </div>
+  );
+  const results = (
+    <div className={s.chips}>
+      <span><b>1</b> write path</span>
+      <span><b>≈280</b> tests</span>
+      <span>merged: <b>Soup</b> 9.8k★ · <b>fusioncore</b> 380★</span>
+    </div>
+  );
 
   return (
     <div className={s.root}>
-      <ol className={s.night} aria-label="Timeline, not to scale">
-        <li><b>9 PM</b> scan</li>
-        <li><b>then</b> drafts</li>
-        <li><b>8 AM</b> email</li>
-        <li className={pressed || merged ? s.nowOn : ""}><b>you</b> tap</li>
-      </ol>
-
+      {compact ? controls : timeline}
       <div className={s.stage}>
         <div className={s.board}>
           {[WIDE, NARROW].map((L) => (
@@ -210,31 +236,13 @@ export default function ScoutInterlock() {
             <span className={s.latestLbl}>Latest · {latest?.t} {latest?.who}</span>
             <p className={s.latestMsg}>{status}</p>
           </div>
-
-          <div className={s.ctl}>
-            <button className={`${s.btn} ${s.tap}`} data-keys aria-pressed={pressed}
-              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); press(); }}
-              onPointerUp={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()}
-              onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) press(); } }}
-              onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(); } }}
-              onBlur={release}
-              onClick={(e) => { if (e.detail === 0 && !pressed) { press(); later(() => setPressed(false), 500); } }}>
-              Hold S1 · your tap
-            </button>
-            <button className={s.btn} onClick={tryPost} disabled={attempt === "flow"}>Agent tries to post</button>
-            <button className={s.btn} onClick={() => { timers.current.forEach(clearTimeout); timers.current = []; setPressed(false); setAttempt("idle"); setMerged(false); setLog(NIGHT); minute.current = 12; tries.current = 0; setStatus("Reset. Switch open."); }}>Reset</button>
-          </div>
-
-          <div className={s.chips}>
-            <span><b>1</b> write path</span>
-            <span><b>≈280</b> tests</span>
-            <span>merged: <b>Soup</b> 9.8k★ · <b>fusioncore</b> 380★</span>
-          </div>
+          {!compact && <>{controls}{results}</>}
         </div>
       </div>
 
       <details className={s.details}>
-        <summary className={s.summary}>Run log ({log.length} events)</summary>
+        <summary className={s.summary}>{compact ? "Timeline and run log" : "Run log"} ({log.length} events)</summary>
+        {compact && <div className={s.detailsBody}>{timeline}{results}</div>}
         <div className={s.log} role="log" aria-label="Run log">
           {log.map((l, i) => (
             <div key={`${l.t}-${i}`} className={l.kind ? s[l.kind] : ""}><span>{l.t}</span><span>{l.who}</span><span>{l.msg}</span></div>

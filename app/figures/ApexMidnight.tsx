@@ -39,9 +39,9 @@ function wave(segs: Seg[]) {
   return `${d} H${SPAN}`;
 }
 
-function Track({ segs, upTo, children }: { segs: Seg[]; upTo: number; children?: React.ReactNode }) {
+function Track({ segs, upTo, banked, children }: { segs: Seg[]; upTo: number; banked?: boolean; children?: React.ReactNode }) {
   return (
-    <div className={s.track}>
+    <div className={banked ? `${s.track} ${s.banked}` : s.track}>
       <svg viewBox={`0 0 ${SPAN} 24`} preserveAspectRatio="none" aria-hidden="true"
         style={{ clipPath: `inset(0 ${(100 - pct(upTo)).toFixed(2)}% 0 0)` }}>
         {segs.map((g, i) => (
@@ -131,8 +131,8 @@ export default function ApexMidnight() {
           <span className={s.headSp} />
           <span>Session</span>
           <span>Stop</span>
-          <span>Banked <b>Monday</b></span>
-          <span>Banked <b>Tuesday</b></span>
+          <span className={s.banked}>Banked <b>Monday</b></span>
+          <span className={s.banked}>Banked <b>Tuesday</b></span>
           <span className={s.footSp} />
         </div>
         <div className={s.plot} aria-hidden="true">
@@ -150,8 +150,8 @@ export default function ApexMidnight() {
           <Track segs={stopped ? strobe : []} upTo={t}>
             {stopped && <span className={s.who} style={{ left: `${pct(STOP)}%` }}>{who}</span>}
           </Track>
-          <Track segs={stopped ? b.mon : []} upTo={SPAN}>{label("mon", monAdd)}{wrongTag(b.mon)}</Track>
-          <Track segs={stopped ? b.tue : []} upTo={SPAN}>{label("tue", tueAdd)}{wrongTag(b.tue)}</Track>
+          <Track segs={stopped ? b.mon : []} upTo={SPAN} banked>{label("mon", monAdd)}{wrongTag(b.mon)}</Track>
+          <Track segs={stopped ? b.tue : []} upTo={SPAN} banked>{label("tue", tueAdd)}{wrongTag(b.tue)}</Track>
           <div className={s.marks}>
             <span style={{ left: `${pct(START)}%` }}>23:10</span>
             <span style={{ left: `${pct(STOP)}%` }}>00:50</span>

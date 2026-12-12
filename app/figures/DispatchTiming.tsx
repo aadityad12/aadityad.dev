@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { mulberry32, useInView, useReducedMotion } from "./hooks";
+import { mulberry32, useInView, useReducedMotion, useSmallFigure } from "./hooks";
 import s from "./DispatchTiming.module.css";
 
 const TH = 10; // SURGE_THRESHOLD default
@@ -126,6 +126,7 @@ export default function DispatchTiming() {
   const plotRef = useRef<HTMLDivElement>(null);
   const inView = useInView(ref);
   const reduced = useReducedMotion();
+  const compact = useSmallFigure();
   const running = playing && inView && !reduced;
 
   useEffect(() => {
@@ -185,13 +186,70 @@ export default function DispatchTiming() {
   const age = surge ? Math.round(lastSample(sim) - (sim.surgeAt as number)) : null;
   const evClass: Record<string, string> = { MODE_CHANGED: s.eMode, HOLD_REQUIRED: s.eHold, UNIT_DISPATCHED: s.eOk, HOLD_CANCELLED: s.eHot, HOLD_TIMEOUT: s.eHot };
 
+  const controls = (
+    <div className={s.ctl}>
+      <button className={s.btn} onClick={() => act((m) => burst(m, 1))}>Inject call</button>
+      <button className={s.btn} onClick={() => act((m) => burst(m, 8))}>Inject burst ×8</button>
+      <button className={s.btn} onClick={() => act(heavy)} disabled={!!pend}>Heavy-asset call</button>
+      <span className={s.spacer} />
+      {reduced ? (
+        <button className={s.btn} onClick={() => act((m) => advance(m, m.t + 5))}>+5 s</button>
+      ) : (
+        <button className={s.btn} aria-pressed={!playing} onClick={() => setPlaying((p) => !p)}>{playing ? "Pause" : "Play"}</button>
+      )}
+      {!reduced && !playing && <button className={s.btn} onClick={() => act((m) => advance(m, m.t + 5))}>+5 s</button>}
+      <button className={s.btn} onClick={() => setSim(INITIAL)}>Reset</button>
+    </div>
+  );
+  const events = (
+    <div className={s.log}>
+      <div className={s.head}>Event log</div>
+      <ol>
+        {sim.log.slice().reverse().map((e, i) => (
+          <li key={`${e.t}-${e.type}-${i}`}>
+            <span className={s.lt}>{e.t.toFixed(1)}</span>
+            <b className={evClass[e.type] ?? ""}>{e.type}</b>
+            <span className={s.li}>{e.n > 1 ? `×${e.n} ` : ""}{e.info}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+  const dispatcher = (
+    <div className={`${s.card} ${pend ? s.cardOn : ""}`}>
+      {pend ? (
+        <>
+          <div className={s.head}>HOLD_REQUIRED <span className={s.unit}>{pend.unit} · 60 s</span></div>
+          <p>RESOURCE has reserved the unit. It will not move without a dispatcher.</p>
+          <div className={s.count}><b>{Math.max(0, Math.ceil(pend.t0 + HOLD_S - sim.t))} s</b> left (sim time)</div>
+          <div className={s.bar}><i style={{ width: `${fx(Math.max(0, 100 - ((sim.t - pend.t0) / HOLD_S) * 100))}%` }} /></div>
+          <div className={s.ctl}>
+            <button className={s.btn} onClick={() => act((m) => resolve(m, true))}>Confirm</button>
+            <button className={s.btn} onClick={() => act((m) => resolve(m, false))}>Cancel</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className={s.head}>Dispatcher <span>no hold pending</span></div>
+          <p>Heavy assets (air_tanker, heavy_rescue, hazmat) are reserved and wait up to 60 s for explicit confirmation. A cancel or timeout returns the unit to the pool.</p>
+        </>
+      )}
+    </div>
+  );
+  const clockNote = (
+    <p className={s.note}>Clock runs at {SPEED}×. Background calls follow seeded exponential arrivals. The monitor samples every 5 s.</p>
+  );
+
   return (
     <div ref={ref} className={s.root}>
+      {compact && controls}
       <div className={s.read} aria-live="polite" aria-atomic="true">
         <span className={`${s.mode} ${surge ? s.surge : ""}`}>Mode <b>{surge ? "Surge" : "Assisted"}</b></span>
         <span>60 s window <b>{lastN}</b> calls {lastN > TH ? "> 10" : "≤ 10"}</span>
         <span>Since surge <b>{age === null ? "–" : `${age} s`}</b>{age !== null && age <= MIN_SURGE ? " · min 120 s" : ""}</span>
       </div>
+
+      {compact && pend && dispatcher}
 
       <div ref={plotRef} className={s.plot}>
         <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={`Timing diagram of the last ${SPAN} simulated seconds: incoming calls, the 60 second window count against the threshold of 10, the MONITOR mode, and heavy-asset holds.`}>
@@ -254,54 +312,22 @@ export default function DispatchTiming() {
         </svg>
       </div>
 
-      <div className={s.ctl}>
-        <button className={s.btn} onClick={() => act((m) => burst(m, 1))}>Inject call</button>
-        <button className={s.btn} onClick={() => act((m) => burst(m, 8))}>Inject burst ×8</button>
-        <button className={s.btn} onClick={() => act(heavy)} disabled={!!pend}>Heavy-asset call</button>
-        <span className={s.spacer} />
-        {reduced ? (
-          <button className={s.btn} onClick={() => act((m) => advance(m, m.t + 5))}>+5 s</button>
-        ) : (
-          <button className={s.btn} aria-pressed={!playing} onClick={() => setPlaying((p) => !p)}>{playing ? "Pause" : "Play"}</button>
-        )}
-        {!reduced && !playing && <button className={s.btn} onClick={() => act((m) => advance(m, m.t + 5))}>+5 s</button>}
-        <button className={s.btn} onClick={() => setSim(INITIAL)}>Reset</button>
-      </div>
-
-      <div className={s.lower}>
-        <div className={s.log}>
-          <div className={s.head}>Event log</div>
-          <ol>
-            {sim.log.slice().reverse().map((e, i) => (
-              <li key={`${e.t}-${e.type}-${i}`}>
-                <span className={s.lt}>{e.t.toFixed(1)}</span>
-                <b className={evClass[e.type] ?? ""}>{e.type}</b>
-                <span className={s.li}>{e.n > 1 ? `×${e.n} ` : ""}{e.info}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div className={`${s.card} ${pend ? s.cardOn : ""}`}>
-          {pend ? (
-            <>
-              <div className={s.head}>HOLD_REQUIRED <span className={s.unit}>{pend.unit} · 60 s</span></div>
-              <p>RESOURCE has reserved the unit. It will not move without a dispatcher.</p>
-              <div className={s.count}><b>{Math.max(0, Math.ceil(pend.t0 + HOLD_S - sim.t))} s</b> left (sim time)</div>
-              <div className={s.bar}><i style={{ width: `${fx(Math.max(0, 100 - ((sim.t - pend.t0) / HOLD_S) * 100))}%` }} /></div>
-              <div className={s.ctl}>
-                <button className={s.btn} onClick={() => act((m) => resolve(m, true))}>Confirm</button>
-                <button className={s.btn} onClick={() => act((m) => resolve(m, false))}>Cancel</button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className={s.head}>Dispatcher <span>no hold pending</span></div>
-              <p>Heavy assets (air_tanker, heavy_rescue, hazmat) are reserved and wait up to 60 s for explicit confirmation. A cancel or timeout returns the unit to the pool.</p>
-            </>
-          )}
-        </div>
-      </div>
-      <p className={s.note}>Clock runs at {SPEED}×. Background calls follow seeded exponential arrivals. The monitor samples every 5 s.</p>
+      {compact ? (
+        <details className={s.details}>
+          <summary>Event log and simulation notes</summary>
+          <div className={s.detailsBody}>
+            {events}
+            {!pend && dispatcher}
+            {clockNote}
+          </div>
+        </details>
+      ) : (
+        <>
+          {controls}
+          <div className={s.lower}>{events}{dispatcher}</div>
+          {clockNote}
+        </>
+      )}
     </div>
   );
 }

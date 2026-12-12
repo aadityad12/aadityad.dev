@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { useInView } from "./hooks";
+import { useCoarsePointer, useInView, useSmallFigure } from "./hooks";
 import s from "./GazeBoardDemo.module.css";
 
 type Mode = "calib" | "phrases" | "spell" | "words";
@@ -45,6 +45,10 @@ export default function GazeBoardDemo() {
   const root = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const inView = useInView(root);
+  const compact = useSmallFigure();
+  const coarse = useCoarsePointer();
+  const touchLayout = compact || coarse;
+  const touch = useRef<{ id: number; x: number; y: number } | null>(null);
   const stRef = useRef(st);
   const soundRef = useRef(sound);
   const raw = useRef<Pt | null>(null);
@@ -111,7 +115,15 @@ export default function GazeBoardDemo() {
       else if (q !== dwell.current.q) dwell.current = { q, ms: 0 };
       else {
         dwell.current.ms += dt;
-        if (dwell.current.ms >= DWELL) select(q);
+        if (dwell.current.ms >= DWELL) {
+          select(q);
+          if (touch.current) {
+            touch.current = null;
+            raw.current = null;
+            sm.current = null;
+            trail.current = [];
+          }
+        }
       }
     }
     const cool = t < coolUntil.current;
@@ -142,6 +154,28 @@ export default function GazeBoardDemo() {
     const x = (e.clientX - b.left) / b.width;
     const y = (e.clientY - b.top) / b.height;
     setGaze(x < 0 || x > 1 || y < 0 || y > 1 ? null : { x, y });
+  };
+  const endTouch = (e: PointerEvent) => {
+    if (touch.current?.id !== e.pointerId) return;
+    touch.current = null;
+    dwell.current = { q: -1, ms: 0 };
+    setGaze(null);
+  };
+  const onDown = (e: PointerEvent) => {
+    if (e.pointerType === "touch") {
+      if (!e.isPrimary) return;
+      touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      dwell.current = { q: -1, ms: 0 };
+    }
+    fromPointer(e);
+  };
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerType !== "touch") {
+      fromPointer(e);
+      return;
+    }
+    const start = touch.current;
+    if (start?.id === e.pointerId && (Math.abs(e.clientY - start.y) >= 10 || Math.abs(e.clientX - start.x) >= 14)) endTouch(e);
   };
   const onKey = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase();
@@ -204,8 +238,54 @@ export default function GazeBoardDemo() {
   };
   const calIdx = Math.min(3, Math.floor(cal / CAL_MS));
 
+  const machine = (
+    <>
+      <span className={s.lbl}>State machine</span>
+      <ol className={s.sm4}>
+        {(["calib", "phrases", "spell", "words"] as Mode[]).map((m, i) => (
+          <li key={m} className={st.mode === m ? s.cur : ""}>
+            <span>{STATE_NAME[m]}</span>
+            {i < 3 && <em aria-hidden="true">{i === 2 ? "⇅" : "↓"}</em>}
+          </li>
+        ))}
+      </ol>
+      <p className={s.note}>A selected word returns to QuickPhrases. Spelling has no other way back except restarting the app.</p>
+      <div className={s.facts}>
+        <span><b>1 s</b> dwell</span>
+        <span><b>500 ms</b> cooldown</span>
+        <span><b>EMA</b> on pitch, yaw</span>
+        <span><b>4 × 1.5 s</b> calibration</span>
+      </div>
+    </>
+  );
+  const controls = (
+    <div className={s.ctl}>
+      <button className={s.btn} onClick={home}>Home</button>
+      <button className={s.btn} onClick={calibrate} disabled={st.mode === "calib"}>Calibrate</button>
+      <button className={s.btn} aria-pressed={sound} onClick={() => setSound(!sound)}>Sound {sound ? "on" : "off"}</button>
+    </div>
+  );
+  const notes = (
+    <>
+      <div className={s.legend}>
+        <span><i className={s.kRaw} />raw gaze</span>
+        <span><i className={s.kSm} />EMA-smoothed</span>
+      </div>
+      <p className={s.note}>Word list: {WORDS.length} words in priority order (the app ships 378). A word matches when its i-th letter falls in the i-th chosen group.</p>
+    </>
+  );
+  const debug = (
+    <div className={s.debug}>
+      <span><em>State</em> {STATE_NAME[st.mode]}</span>
+      <span><em>Accel</em> NPU</span>
+      <span><em>Yaw / pitch</em> {view.sm ? `${signed(yaw)} / ${signed(pitch)}` : "– / –"}</span>
+      <span><em>Dwell</em> {view.raw && !view.cool ? Math.round(view.ms) : 0} ms</span>
+    </div>
+  );
+
   return (
     <div ref={root} className={s.root}>
+      {compact && controls}
       <div className={s.main}>
         <div className={s.phone}>
           <div className={s.notch} aria-hidden="true"><i /></div>
@@ -217,11 +297,12 @@ export default function GazeBoardDemo() {
             aria-roledescription="gaze board"
             data-keys
             aria-label={`GazeBoard, ${STATE_NAME[st.mode]}. Arrow keys or WASD move gaze between quadrants; hold for one second or press Enter to select.`}
-            onPointerMove={fromPointer}
-            onPointerDown={fromPointer}
-            onPointerUp={(e) => { if (e.pointerType !== "mouse") setGaze(null); }}
-            onPointerLeave={() => setGaze(null)}
-            onPointerCancel={() => setGaze(null)}
+            onPointerMove={onMove}
+            onPointerDown={onDown}
+            onPointerUp={(e) => { if (e.pointerType === "touch") endTouch(e); else if (e.pointerType !== "mouse") setGaze(null); }}
+            onPointerLeave={(e) => { if (e.pointerType === "touch") endTouch(e); else setGaze(null); }}
+            onPointerCancel={(e) => { if (e.pointerType === "touch") endTouch(e); else setGaze(null); }}
+            onContextMenu={(e) => { if (touchLayout) e.preventDefault(); }}
             onKeyDown={onKey}
             onBlur={() => setGaze(null)}
           >
@@ -258,7 +339,7 @@ export default function GazeBoardDemo() {
             )}
             {view.raw && <i className={s.raw} style={{ left: pct(view.raw.x), top: pct(view.raw.y) }} />}
             {view.sm && <i className={s.sm} style={{ left: pct(view.sm.x), top: pct(view.sm.y) }} />}
-            {!view.raw && st.mode !== "calib" && log.length === 0 && <span className={s.hint}>Move your pointer over the phone</span>}
+            {!view.raw && st.mode !== "calib" && log.length === 0 && <span className={s.hint}>{touchLayout ? "Touch and hold a corner" : "Move your pointer over the phone"}</span>}
           </div>
           <div className={s.bar}>
             {st.mode === "spell" || st.mode === "words" ? (
@@ -270,44 +351,19 @@ export default function GazeBoardDemo() {
         </div>
 
         <div className={s.side}>
-          <span className={s.lbl}>State machine</span>
-          <ol className={s.sm4}>
-            {(["calib", "phrases", "spell", "words"] as Mode[]).map((m, i) => (
-              <li key={m} className={st.mode === m ? s.cur : ""}>
-                <span>{STATE_NAME[m]}</span>
-                {i < 3 && <em aria-hidden="true">{i === 2 ? "⇅" : "↓"}</em>}
-              </li>
-            ))}
-          </ol>
-          <p className={s.note}>A selected word returns to QuickPhrases. Spelling has no other way back except restarting the app.</p>
-          <div className={s.facts}>
-            <span><b>1 s</b> dwell</span>
-            <span><b>500 ms</b> cooldown</span>
-            <span><b>EMA</b> on pitch, yaw</span>
-            <span><b>4 × 1.5 s</b> calibration</span>
-          </div>
-          <div className={s.ctl}>
-            <button className={s.btn} onClick={home}>Home</button>
-            <button className={s.btn} onClick={calibrate} disabled={st.mode === "calib"}>Calibrate</button>
-            <button className={s.btn} aria-pressed={sound} onClick={() => setSound(!sound)}>Sound {sound ? "on" : "off"}</button>
-          </div>
-          <div className={s.legend}>
-            <span><i className={s.kRaw} />raw gaze</span>
-            <span><i className={s.kSm} />EMA-smoothed</span>
-          </div>
-          <p className={s.note}>Word list: {WORDS.length} words in priority order (the app ships 378). A word matches when its i-th letter falls in the i-th chosen group.</p>
+          {!compact && <>{machine}{controls}{notes}</>}
           <div className={s.log} aria-live="polite">
             {log.length ? log.map((w, i) => <span key={i}>Said: <b>{w}</b></span>) : <span className={s.dim}>Nothing said yet</span>}
           </div>
         </div>
       </div>
 
-      <div className={s.debug}>
-        <span><em>State</em> {STATE_NAME[st.mode]}</span>
-        <span><em>Accel</em> NPU</span>
-        <span><em>Yaw / pitch</em> {view.sm ? `${signed(yaw)} / ${signed(pitch)}` : "– / –"}</span>
-        <span><em>Dwell</em> {view.raw && !view.cool ? Math.round(view.ms) : 0} ms</span>
-      </div>
+      {compact ? (
+        <details className={s.details}>
+          <summary>How gaze is processed</summary>
+          <div className={s.detailsBody}>{machine}{notes}{debug}</div>
+        </details>
+      ) : debug}
     </div>
   );
 }

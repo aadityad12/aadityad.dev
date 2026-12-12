@@ -1,36 +1,36 @@
 /* Work: the stage and the list under it. See docs/fable3/DESIGN.md */
 
-.wk-head { margin-bottom: clamp(20px, 2.4vw, 32px); }
-.wk-roles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 16px; color: var(--muted); }
-.wk-roles span { margin-right: 4px; }
-.wk-roles button { min-height: 44px; padding: 0 18px; border-radius: 999px; font-weight: 650; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--hair-strong); cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
+.wk-head { margin-bottom: clamp(20px, 2.4vw, calc(32 * var(--s))); }
+.wk-roles { display: flex; flex-wrap: wrap; align-items: center; gap: calc(8 * var(--s)); font-size: calc(16 * var(--s)); color: var(--muted); }
+.wk-roles span { margin-right: calc(4 * var(--s)); }
+.wk-roles button { min-height: calc(44 * var(--s)); padding: 0 calc(18 * var(--s)); border-radius: 999px; font-weight: 650; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--hair-strong); cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
 .wk-roles button:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .wk-roles button[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: none; }
 
 /* The picture is as tall as the screen allows, so the heading, the list, the picture and the link
    to the case study all fit on one laptop screen. */
-.wk { --stage-h: clamp(300px, calc(100svh - 330px), 540px); }
-.wk-stage { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: clamp(24px, 3.4vw, 48px); align-items: start; }
+.wk { --stage-h: clamp(300px, calc(100svh - 330px), calc(540px + 140 * var(--grow))); }
+.wk-stage { display: grid; grid-template-columns: minmax(0, calc(280px + 60 * var(--grow))) minmax(0, 1fr); gap: clamp(24px, 3.4vw, calc(48 * var(--s))); align-items: start; }
 
 .wk-tabs { display: grid; border-bottom: 1px solid var(--hair); }
-.wk-tab { position: relative; display: grid; gap: 2px; text-align: left; padding: 13px 0 14px 18px; border-top: 1px solid var(--hair); cursor: pointer; color: var(--muted); }
-.wk-tab b { font-size: 22px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: var(--ink-2); transition: color 0.15s ease; }
+.wk-tab { position: relative; display: grid; gap: calc(2 * var(--s)); text-align: left; padding: calc(13 * var(--s)) 0 calc(14 * var(--s)) calc(18 * var(--s)); border-top: 1px solid var(--hair); cursor: pointer; color: var(--muted); }
+.wk-tab b { font-size: calc(22 * var(--s)); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: var(--ink-2); transition: color 0.15s ease; }
 .wk-tab:hover b { color: var(--ink); }
-.wk-tab-k { font-size: 15px; line-height: 1.35; color: var(--muted); }
-.wk-tab::before { content: ""; position: absolute; left: 0; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: transparent; transition: background-color 0.15s ease; }
+.wk-tab-k { font-size: calc(15 * var(--s)); line-height: 1.35; color: var(--muted); }
+.wk-tab::before { content: ""; position: absolute; left: 0; top: 50%; width: calc(8 * var(--s)); height: calc(8 * var(--s)); margin-top: calc(-4 * var(--s)); border-radius: 50%; background: transparent; transition: background-color 0.15s ease; }
 .wk-tab[aria-selected="true"] b { color: var(--ink); }
 .wk-tab[aria-selected="true"]::before { background: var(--red); }
 
 .wk-panel-head { display: none; }
 .wk-media { height: var(--stage-h); display: grid; place-items: center; }
 .wk-media > * { max-width: 100%; max-height: 100%; }
-.wk-foot { display: grid; gap: 7px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hair); }
-.wk-hook { font-size: 18px; line-height: 1.4; color: var(--ink-2); max-width: 44em; }
-.wk-foot-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
-.wk-num { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; color: var(--muted); font-size: 15px; }
-.wk-num b { font-size: 24px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); }
+.wk-foot { display: grid; gap: calc(7 * var(--s)); margin-top: calc(14 * var(--s)); padding-top: calc(12 * var(--s)); border-top: 1px solid var(--hair); }
+.wk-hook { font-size: calc(18 * var(--s)); line-height: 1.4; color: var(--ink-2); max-width: 44em; }
+.wk-foot-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: calc(6 * var(--s)) calc(24 * var(--s)); }
+.wk-num { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(2 * var(--s)) calc(10 * var(--s)); color: var(--muted); font-size: calc(15 * var(--s)); }
+.wk-num b { font-size: calc(24 * var(--s)); font-weight: 800; letter-spacing: -0.025em; color: var(--ink); }
 /* The project's name is the way in: bold, underlined like the hero links, with an arrow optically centered beside it. */
-.wk-open, .wk-panel-head h3 a { display: inline-flex; align-items: center; gap: 9px; padding-right: 4px; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.wk-open, .wk-panel-head h3 a { display: inline-flex; align-items: center; gap: calc(9 * var(--s)); padding-right: calc(4 * var(--s)); font-size: calc(30 * var(--s)); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .wk-open-t { text-decoration: underline; text-decoration-color: var(--hair-strong); text-decoration-thickness: 2.5px; text-underline-offset: 4px; transition: text-decoration-color 0.15s ease; }
 .wk-go { width: 0.72em; height: 0.72em; flex-shrink: 0; color: var(--ink-2); transform: translateY(-0.02em); transition: transform 0.15s ease, color 0.15s ease; }
 .wk-open:hover .wk-open-t, .wk-open:focus-visible .wk-open-t, .wk-panel-head h3 a:hover .wk-open-t, .wk-panel-head h3 a:focus-visible .wk-open-t { text-decoration-color: var(--red); }
@@ -41,28 +41,28 @@
 
 /* ---------- the artifacts ---------- */
 .art-vwrap { overflow: hidden; width: 100%; border-radius: var(--r); background: var(--night); }
-.art-video { display: block; width: 100%; height: auto; }
+.art-video { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 870; }
 
 /* A plate: the drawing keeps its top-left corner empty for the label. */
 .plate { position: relative; margin: 0; aspect-ratio: 16 / 10; width: min(100%, calc(var(--stage-h) * 1.6)); }
 .plate-art, .plate-art svg { display: block; width: 100%; height: 100%; }
-.plate-label { position: absolute; left: 3.5%; top: 4.5%; width: 36%; display: grid; gap: 6px; }
-.plate-label b { font-size: clamp(22px, 2.4vw, 34px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); text-wrap: balance; }
-.plate-label span { font-size: 14px; line-height: 1.35; color: var(--muted); max-width: 22em; }
+.plate-label { position: absolute; left: 3.5%; top: 4.5%; width: 36%; display: grid; gap: calc(6 * var(--s)); }
+.plate-label b { font-size: clamp(22px, 2.4vw, calc(34 * var(--sd))); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); text-wrap: balance; }
+.plate-label span { font-size: calc(14 * var(--s)); line-height: 1.35; color: var(--muted); max-width: 22em; }
 
-.art-card { width: min(100%, 760px); background: var(--card); border: 1px solid var(--hair); border-radius: var(--r-lg); padding: clamp(18px, 2.4vw, 30px); display: grid; gap: 16px; }
-.art-card-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 15px; color: var(--muted); }
+.art-card { width: min(100%, calc(760px + 160 * var(--grow))); background: var(--card); border: 1px solid var(--hair); border-radius: var(--r-lg); padding: clamp(18px, 2.4vw, calc(30 * var(--s))); display: grid; gap: calc(16 * var(--s)); }
+.art-card-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: calc(15 * var(--s)); color: var(--muted); }
 .art-card-h span:first-child { color: var(--ink); font-weight: 700; }
-.art-card-f { font-size: 15px; color: var(--muted); }
+.art-card-f { font-size: calc(15 * var(--s)); color: var(--muted); }
 
 
 .art-code { background: var(--night); border-color: var(--night); color: var(--night-ink); }
 .art-code .art-card-h { color: var(--night-muted); }
 .art-code .art-card-h span:first-child { color: var(--night-ink); font-family: var(--mono); font-weight: 500; }
-.art-pre { margin: 0; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color: var(--night-ink); }
+.art-pre { margin: 0; overflow-x: auto; font-family: var(--mono); font-size: calc(13.5 * var(--s)); line-height: 1.6; color: var(--night-ink); }
 .art-pre .c { color: var(--night-muted); }
 .art-pre b { color: var(--night-red); font-weight: 600; }
-.art-out { font-family: var(--mono); font-size: 13.5px; line-height: 1.55; padding-top: 14px; border-top: 1px solid rgba(242, 244, 239, 0.14); color: var(--night-ink); }
+.art-out { font-family: var(--mono); font-size: calc(13.5 * var(--s)); line-height: 1.55; padding-top: calc(14 * var(--s)); border-top: 1px solid rgba(242, 244, 239, 0.14); color: var(--night-ink); }
 .art-prompt { color: var(--night-muted); }
 .art-blocked { color: var(--night-red); }
 
@@ -103,6 +103,30 @@ html:not(.js) .wk-panel-head a { text-decoration: none; }
   .wk-panel-head h3 a { font-size: inherit; min-height: 44px; padding-block: 4px; }
   .wk-hook { font-size: 18px; }
 }
+@media (min-width: 744px) and (max-width: 999px) {
+  .wk-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 28px; align-items: start; }
+  .wk-panel + .wk-panel { margin-top: 0; }
+  .js .wk:not([data-all]) .wk-panel[data-later] { display: block; }
+  .js .wk:not([data-all]) .wk-more-btn { display: none; }
+  .wk-panel-head { margin-bottom: 10px; }
+  .wk-panel-head h3 { font-size: 26px; }
+  .plate-label b { font-size: 18px; }
+  .wk-num b { font-size: 20px; }
+  .wk-hook { font-size: 16px; }
+}
+@media (max-width: 639px) {
+  .wk-head { margin-bottom: 14px; }
+  .wk-panel + .wk-panel { margin-top: 32px; }
+  .wk-panel-head { margin-bottom: 8px; }
+  .wk-foot { gap: 4px; margin-top: 10px; }
+  .wk-hook { font-size: 16.5px; }
+  .wk-num b { font-size: 21px; }
+  .js .wk:not([data-all]) .wk-more-btn { margin-top: 20px; }
+  .wk-more-h { margin-top: 36px; font-size: 24px; margin-bottom: 4px; }
+  .wk-row { padding: 12px 0; gap: 3px 16px; }
+  .wk-row b { font-size: 19px; }
+  .js .phone-fold:not([data-open]) .wk-rows li:nth-child(4) .wk-row { border-bottom: 1px solid var(--hair); }
+}
 @media (max-width: 560px) {
   .wk-roles span { width: 100%; }
   .wk-roles button { padding: 0 14px; }
@@ -112,11 +136,11 @@ html:not(.js) .wk-panel-head a { text-decoration: none; }
 }
 
 /* More work: a name and one sentence each. */
-.wk-more-h { margin-top: clamp(56px, 7vw, 88px); font-size: 28px; margin-bottom: 8px; }
-.wk-row { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) minmax(0, 300px) 24px; gap: 6px 28px; align-items: baseline; padding: 18px 0; border-top: 1px solid var(--hair); text-decoration: none; }
+.wk-more-h { margin-top: clamp(56px, 7vw, calc(88 * var(--s))); font-size: calc(28 * var(--s)); margin-bottom: calc(8 * var(--s)); }
+.wk-row { display: grid; grid-template-columns: minmax(0, calc(220 * var(--s))) minmax(0, 1fr) minmax(0, calc(300 * var(--s))) calc(24 * var(--s)); gap: calc(6 * var(--s)) calc(28 * var(--s)); align-items: baseline; padding: calc(18 * var(--s)) 0; border-top: 1px solid var(--hair); text-decoration: none; }
 .wk-rows li:last-child .wk-row { border-bottom: 1px solid var(--hair); }
-.wk-row b { font-size: 21px; font-weight: 750; letter-spacing: -0.02em; }
-.wk-row-k { font-size: 15px; color: var(--muted); }
+.wk-row b { font-size: calc(21 * var(--s)); font-weight: 750; letter-spacing: -0.02em; }
+.wk-row-k { font-size: calc(15 * var(--s)); color: var(--muted); }
 .wk-row-go { justify-self: end; font-weight: 700; transition: transform 0.15s ease, color 0.15s ease; }
 .wk-row:hover .wk-row-go { transform: translateX(4px); color: var(--red-ink); }
 .wk-row:hover b { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }

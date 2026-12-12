@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { commas, mulberry32, useInView, useReducedMotion } from "./hooks";
+import { commas, mulberry32, useCoarsePointer, useInView, useReducedMotion, useSmallFigure } from "./hooks";
 import s from "./EchoMesh.module.css";
 
 const W = 440;
@@ -79,6 +79,9 @@ export default function EchoMesh() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref);
   const reduced = useReducedMotion();
+  const coarse = useCoarsePointer();
+  const compact = useSmallFigure();
+  const usePicker = coarse || compact;
   const p = useMemo(() => (src === null ? null : plan(src)), [src]);
   const finished = p !== null && t >= p.end;
 
@@ -128,7 +131,7 @@ export default function EchoMesh() {
     <div ref={ref} className={s.root}>
       <div className={s.stage}>
         <div className={s.map}>
-          <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Neighbourhood map with phones; the cell tower is offline">
+          <svg viewBox={`0 0 ${W} ${H}`} role={usePicker ? "img" : "group"} aria-label="Neighbourhood map with phones; the cell tower is offline">
             <rect x="0.5" y="0.5" width={W - 1} height={H - 1} className={s.ground} />
             {[40, 110, 180, 250, 320, 400].map((x) => <line key={`v${x}`} x1={x} x2={x} y1="0" y2={H} className={x === 180 ? s.ave : s.street} />)}
             {[46, 118, 190, 262].map((y) => <line key={`h${y}`} x1="0" x2={W} y1={y} y2={y} className={y === 118 ? s.ave : s.street} />)}
@@ -162,13 +165,13 @@ export default function EchoMesh() {
               return (
                 <g
                   key={i}
-                  role="button"
-                  tabIndex={0}
+                  role={usePicker ? undefined : "button"}
+                  tabIndex={usePicker ? undefined : 0}
                   className={`${s.phone} ${got ? s.got : ""} ${src === i ? s.src : ""} ${src === null ? s.idle : ""}`}
-                  aria-label={`Phone ${pid(i)}${got ? `, has the alert, hop ${p!.hop[i]}` : lost ? ", out of range" : src === null ? ", give it the alert" : ""}`}
-                  aria-disabled={src !== null}
-                  onClick={() => start(i)}
-                  onKeyDown={key(i)}
+                  aria-label={usePicker ? undefined : `Phone ${pid(i)}${got ? `, has the alert, hop ${p!.hop[i]}` : lost ? ", out of range" : src === null ? ", give it the alert" : ""}`}
+                  aria-disabled={usePicker ? undefined : src !== null}
+                  onClick={usePicker ? undefined : () => start(i)}
+                  onKeyDown={usePicker ? undefined : key(i)}
                 >
                   <rect x={ph.x - 12} y={ph.y - 14} width="24" height="28" className={s.hit} />
                   <g className={s.glyph}>
@@ -197,6 +200,25 @@ export default function EchoMesh() {
         </div>
 
         <div className={s.panel}>
+          <label className={s.picker}>
+            <span>Start from phone</span>
+            <select
+              aria-label="Choose source phone"
+              value={src === null ? "" : String(src)}
+              onChange={(e) => {
+                if (e.target.value === "") return;
+                const idx = Number(e.target.value);
+                setSrc(idx);
+                setT(reduced ? plan(idx).end : 0);
+              }}
+            >
+              <option value="">Pick a phone…</option>
+              {PHONES.map((_, i) => (
+                <option key={i} value={i}>{pid(i)}{NB[i].length === 0 ? " (isolated)" : ""}</option>
+              ))}
+            </select>
+          </label>
+
           <div className={s.alertHead}>
             <span className={s.readout}><b>Alert 7f3a</b> · Severe Thunderstorm Warning</span>
             <span className={s.sub}>{CHUNKS} chunks · 0 bytes over the internet</span>
@@ -204,7 +226,10 @@ export default function EchoMesh() {
 
           <div className={s.stats} aria-live="polite">
             {src === null ? (
-              <span className={s.hint}>Click a phone on the map, or press Start</span>
+              <span className={s.hint}>
+                <span className={s.mapHint}>Click a phone on the map, or press Start</span>
+                <span className={s.pickerHint}>Choose a source phone, or tap Start</span>
+              </span>
             ) : (
               <>
                 <div className={s.stat}>
@@ -226,25 +251,6 @@ export default function EchoMesh() {
               {[1, 3].map((v) => <button key={v} className={s.btn} aria-pressed={speed === v} onClick={() => setSpeed(v)}>{v}×</button>)}
             </span>
           </div>
-
-          <label className={s.picker}>
-            <span>Start from phone</span>
-            <select
-              aria-label="Choose source phone"
-              value={src === null ? "" : String(src)}
-              onChange={(e) => {
-                if (e.target.value === "") return;
-                const idx = Number(e.target.value);
-                setSrc(idx);
-                setT(reduced ? plan(idx).end : 0);
-              }}
-            >
-              <option value="">Pick a phone…</option>
-              {PHONES.map((_, i) => (
-                <option key={i} value={i}>{pid(i)}{NB[i].length === 0 ? " (isolated)" : ""}</option>
-              ))}
-            </select>
-          </label>
 
           <p className={`${s.readout} ${s.status}`}>
             {src === null

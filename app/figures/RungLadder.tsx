@@ -40,6 +40,11 @@ export default function RungLadder({ beat }: FigureProps) {
     if (reduced) { setClimb(RUNGS.length); return; }
     setClimb(0);
   };
+  const chooseBenchmark = (name: string) => {
+    setBench(name);
+    setView("chart");
+    runClimb();
+  };
 
   useEffect(() => {
     if (inView && !played.current && !reduced && !isBeat) {
@@ -60,16 +65,26 @@ export default function RungLadder({ beat }: FigureProps) {
   return (
     <div ref={ref} className={`${s.root} ${isBeat ? s.beat : ""} ${reduced ? s.still : ""}`}>
       {!isBeat && <div className={s.ctl} role="group" aria-label="Benchmark">
-        {BENCHES.map((b) => (
-          <button key={b} className={s.btn} aria-pressed={bench === b && view === "chart"} onClick={() => { setBench(b); setView("chart"); runClimb(); }}>
-            {b}
+        <div className={s.benchChoices}>
+          {BENCHES.map((b) => (
+            <button key={b} className={s.btn} aria-pressed={bench === b && view === "chart"} onClick={() => chooseBenchmark(b)}>
+              {b}
+            </button>
+          ))}
+        </div>
+        <label className={s.benchPicker}>
+          Benchmark
+          <select value={bench} onChange={(e) => chooseBenchmark(e.target.value)}>
+            {BENCHES.map((b) => <option key={b}>{b}</option>)}
+          </select>
+        </label>
+        <div className={s.actions}>
+          <span className={s.spacer} />
+          {view === "chart" && <button className={s.btn} onClick={runClimb} aria-label="Climb again">Climb ↑</button>}
+          <button className={s.btn} aria-pressed={view === "term"} onClick={() => setView(view === "term" ? "chart" : "term")}>
+            {view === "term" ? "Chart" : "Watch it run"}
           </button>
-        ))}
-        <span className={s.spacer} />
-        {view === "chart" && <button className={s.btn} onClick={runClimb} aria-label="Climb again">Climb ↑</button>}
-        <button className={s.btn} aria-pressed={view === "term"} onClick={() => setView(view === "term" ? "chart" : "term")}>
-          {view === "term" ? "Chart" : "Watch it run"}
-        </button>
+        </div>
       </div>}
 
       {view === "chart" ? (

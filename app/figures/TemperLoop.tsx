@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useInView, useReducedMotion } from "./hooks";
+import { useInView, useReducedMotion, useSmallFigure } from "./hooks";
 import s from "./TemperLoop.module.css";
 
 type Sign = "dn" | "eq" | "up" | "st";
@@ -11,7 +11,7 @@ const STEPS = [
   { name: "Evaluate", actors: ["SERVICE", "HARNESS", "BARE", "JUDGE"], msg: "The service generates questions. The harness under test and a bare DeepSeek baseline answer the same ones, and Gemini scores each answer pair." },
   { name: "Deltas", actors: ["SERVICE"], msg: "Same question, same base model. A ▼ means the harness itself made the answer worse: four dimensions regress." },
   { name: "Patch", actors: ["SERVICE", "CLIENT"], msg: "The service returns complete replacement files for the failing dimensions, and the client applies them." },
-  { name: "Re-evaluate", actors: ["CLIENT", "SERVICE", "HARNESS", "BARE", "JUDGE"], msg: "A dimension-scoped re-evaluation re-runs only the affected dimensions and renders before and after. Error recovery stays flagged." },
+  { name: "Re-evaluate", shortName: "Re-run", actors: ["CLIENT", "SERVICE", "HARNESS", "BARE", "JUDGE"], msg: "A dimension-scoped re-evaluation re-runs only the affected dimensions and renders before and after. Error recovery stays flagged." },
 ];
 
 const ACTORS: [string, string][] = [
@@ -58,6 +58,7 @@ export default function TemperLoop() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref);
   const reduced = useReducedMotion();
+  const compact = useSmallFigure();
   const playing = auto && inView && !reduced;
 
   useEffect(() => {
@@ -69,24 +70,70 @@ export default function TemperLoop() {
   const go = (n: number) => { setAuto(false); setStep(Math.min(5, Math.max(1, n))); };
   const cur = STEPS[step - 1];
 
-  return (
-    <div ref={ref} className={s.root}>
-      <div className={s.top}>
-        <span className={s.badge}>Villain agent, deterministic, offline</span>
-        <span className={s.cmd}>make test-integration</span>
-        <span className={s.stepCount}>Step {step} / 5</span>
+  const metadata = (
+    <div className={s.top}>
+      <span className={s.badge}>Villain agent, deterministic, offline</span>
+      <span className={s.cmd}>make test-integration</span>
+      <span className={s.stepCount}>Step {step} / 5</span>
+    </div>
+  );
+  const bundle = (
+    <div className={s.sideCol}>
+      <div className={`${s.tree} ${step === 1 ? s.treeOn : ""}`}>
+        <div className={s.head}>Bundle <span className={`${s.schema} ${step === 1 ? s.schemaOn : ""}`}>Draft 7</span></div>
+        <ul>
+          <li className={s.dir}>bundle/</li>
+          {FILES.map((f) => (
+            <li key={f.path} className={f.dir ? s.dir : ""} style={{ paddingLeft: f.depth === 2 ? 14 : 0 }}>
+              <span className={s.glyph}>{f.glyph}</span>
+              <span className={step >= 4 && f.patched ? s.pf : ""}>{f.path}</span>
+              {step >= 4 && f.patched && <em className={s.patched}>patched</em>}
+            </li>
+          ))}
+        </ul>
+        {step >= 4 && <div className={s.repl}>complete replacement files, applied by the client</div>}
       </div>
 
+      <div className={s.actors} aria-label="Active actors">
+        {ACTORS.map(([a, sub]) => (
+          <span key={a} className={cur.actors.includes(a) ? s.act : ""}>
+            {a}<small>{sub}</small>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+  const controls = (
+    <div className={s.ctl}>
+      <button className={s.btn} onClick={() => go(step - 1)} disabled={step === 1}>◀ Back</button>
+      <button className={s.btn} onClick={() => go(step === 5 ? 1 : step + 1)}>{step === 5 ? "Restart ↺" : "Step ▶"}</button>
+      <button
+        className={s.btn}
+        aria-pressed={auto}
+        disabled={reduced}
+        title={reduced ? "Disabled: reduced motion is on" : undefined}
+        onClick={() => setAuto((a) => !a)}
+      >
+        {auto ? "Stop auto-play" : "Auto-play"}
+      </button>
+      <button className={s.btn} onClick={() => go(1)}>Reset</button>
+    </div>
+  );
+
+  return (
+    <div ref={ref} className={s.root}>
+      {compact ? controls : metadata}
       <ol className={s.rail} aria-label="Protocol steps">
         {STEPS.map((st, i) => (
           <li key={st.name}>
             <button
               className={`${s.stepBtn} ${i + 1 === step ? s.on : ""} ${i + 1 < step ? s.done : ""}`}
+              aria-label={compact ? st.name : undefined}
               aria-current={i + 1 === step ? "step" : undefined}
               onClick={() => go(i + 1)}
             >
               <b>{String(i + 1).padStart(2, "0")}</b>
-              <span>{st.name}</span>
+              <span>{compact ? st.shortName ?? st.name : st.name}</span>
             </button>
           </li>
         ))}
@@ -97,31 +144,7 @@ export default function TemperLoop() {
       </p>
 
       <div className={s.body}>
-        <div className={s.sideCol}>
-          <div className={`${s.tree} ${step === 1 ? s.treeOn : ""}`}>
-            <div className={s.head}>Bundle <span className={`${s.schema} ${step === 1 ? s.schemaOn : ""}`}>Draft 7</span></div>
-            <ul>
-              <li className={s.dir}>bundle/</li>
-              {FILES.map((f) => (
-                <li key={f.path} className={f.dir ? s.dir : ""} style={{ paddingLeft: f.depth === 2 ? 14 : 0 }}>
-                  <span className={s.glyph}>{f.glyph}</span>
-                  <span className={step >= 4 && f.patched ? s.pf : ""}>{f.path}</span>
-                  {step >= 4 && f.patched && <em className={s.patched}>patched</em>}
-                </li>
-              ))}
-            </ul>
-            {step >= 4 && <div className={s.repl}>complete replacement files, applied by the client</div>}
-          </div>
-
-          <div className={s.actors} aria-label="Active actors">
-            {ACTORS.map(([a, sub]) => (
-              <span key={a} className={cur.actors.includes(a) ? s.act : ""}>
-                {a}<small>{sub}</small>
-              </span>
-            ))}
-          </div>
-        </div>
-
+        {!compact && bundle}
         <div className={s.table} role="table" aria-label="Harness versus bare baseline by dimension">
           <div className={s.row + " " + s.hrow} role="row">
             <span role="columnheader">Dimension</span>
@@ -166,20 +189,13 @@ export default function TemperLoop() {
         </div>
       </div>
 
-      <div className={s.ctl}>
-        <button className={s.btn} onClick={() => go(step - 1)} disabled={step === 1}>◀ Back</button>
-        <button className={s.btn} onClick={() => go(step === 5 ? 1 : step + 1)}>{step === 5 ? "Restart ↺" : "Step ▶"}</button>
-        <button
-          className={s.btn}
-          aria-pressed={auto}
-          disabled={reduced}
-          title={reduced ? "Disabled: reduced motion is on" : undefined}
-          onClick={() => setAuto((a) => !a)}
-        >
-          {auto ? "Stop auto-play" : "Auto-play"}
-        </button>
-        <button className={s.btn} onClick={() => go(1)}>Reset</button>
-      </div>
+      {compact ? (
+        <details className={s.details}>
+          <summary>Bundle and active actors</summary>
+          {metadata}
+          {bundle}
+        </details>
+      ) : controls}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { commas, mulberry32, useReducedMotion } from "./hooks";
+import { commas, mulberry32, useCoarsePointer, useReducedMotion, useSmallFigure } from "./hooks";
 import type { FigureProps } from ".";
 import s from "./AccordionMap.module.css";
 
@@ -113,6 +113,9 @@ export default function AccordionMap({ beat }: FigureProps = {}) {
   const [nudge, setNudge] = useState<number | null>(null);
   const timers = useRef<number[]>([]);
   const reduced = useReducedMotion();
+  const coarse = useCoarsePointer();
+  const small = useSmallFigure();
+  const inspectOnTap = coarse || small;
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -192,11 +195,11 @@ export default function AccordionMap({ beat }: FigureProps = {}) {
         key={b.id}
         type="button"
         className={`${s.blk} ${s[b.kind]} ${f ? s.folded : ""} ${nudge === b.id ? s.nudge : ""}`}
-        onClick={() => toggle(b)}
-        onPointerEnter={() => setHover(b)}
+        onClick={() => inspectOnTap ? setHover(b) : toggle(b)}
+        onPointerEnter={() => { if (!inspectOnTap) setHover(b); }}
         onFocus={() => setHover(b)}
         aria-label={`${KIND_NAME[b.kind]}, ${k(b.tokens)} tokens${f ? ", folded" : ""}`}
-        aria-pressed={f}
+        aria-pressed={inspectOnTap ? hover?.id === b.id : f}
       >
         <svg viewBox="0 0 4 4" aria-hidden="true">
           {PIPS[d].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.42" />)}
@@ -313,16 +316,23 @@ export default function AccordionMap({ beat }: FigureProps = {}) {
       </div>
 
       <div className={s.inspect} aria-live="polite">
-        {hb ? (
-          <>
-            <span className={`${s.sw} ${s[hb.kind]}`} />
-            <b>{KIND_NAME[hb.kind]}</b>
-            <span>{hFolded ? `{#${hb.code} FOLDED} · ${DIGEST} tokens` : `${k(hb.tokens)} tokens`}</span>
-            <span className={s.dim}>{hb.label}</span>
-            <span className={s.dim}>rel {hb.rel.toFixed(2)}</span>
-          </>
-        ) : (
-          <span className={s.dim}>Point at a block to inspect it. Click to fold or unfold — full block stays on disk.</span>
+        <div className={s.inspectText}>
+          {hb ? (
+            <>
+              <span className={`${s.sw} ${s[hb.kind]}`} />
+              <b>{KIND_NAME[hb.kind]}</b>
+              <span>{hFolded ? `{#${hb.code} FOLDED} · ${DIGEST} tokens` : `${k(hb.tokens)} tokens`}</span>
+              <span className={s.dim}>{hb.label}</span>
+              <span className={s.dim}>rel {hb.rel.toFixed(2)}</span>
+            </>
+          ) : (
+            <span className={s.dim}>{inspectOnTap ? "Tap a block to inspect it. Use Fold or Unfold to change it." : "Point at a block to inspect it. Click to fold or unfold — full block stays on disk."}</span>
+          )}
+        </div>
+        {inspectOnTap && hb && hb.id < tailStart && (
+          <button className={s.btn} onClick={() => toggle(hb)} disabled={running || mode === "compact"}>
+            {hFolded ? "Unfold" : "Fold"}
+          </button>
         )}
       </div>
 

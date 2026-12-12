@@ -1,4 +1,5 @@
 import { AWARDS, CERTS, EDUCATION, OPEN_SOURCE, OSS, SKILLS } from "../../content";
+import PhoneFold from "./PhoneFold";
 
 export default function Credentials() {
   return (
@@ -21,13 +22,21 @@ export default function Credentials() {
             ))}
           </ul>
           <h3 className="cred-sub">Certifications</h3>
-          <ul className="cred-list cred-certs">{CERTS.map((cert) => <li key={cert}>{cert}</li>)}</ul>
+          <PhoneFold moreLabel={`Show ${CERTS.length} certifications`} lessLabel="Hide certifications">
+            <ul className="cred-list cred-certs pf-extra">{CERTS.map((cert) => <li key={cert}>{cert}</li>)}</ul>
+          </PhoneFold>
         </div>
         <div className="cred-block">
           <h3>Recognition</h3>
-          <ul className="cred-list">
-            {AWARDS.map((award) => <li key={award.t}><strong>{award.t}</strong><p className="cred-quiet">{award.d}</p></li>)}
-          </ul>
+          <PhoneFold moreLabel={`Show ${AWARDS.length - 3} more`} lessLabel="Show fewer">
+            <ul className="cred-list">
+              {AWARDS.map((award, i) => (
+                <li key={award.t} className={i >= 3 ? "pf-extra" : undefined}>
+                  <strong>{award.t}</strong><p className="cred-quiet">{award.d}</p>
+                </li>
+              ))}
+            </ul>
+          </PhoneFold>
         </div>
         <div className="cred-block">
           <h3>Open source</h3>

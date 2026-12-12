@@ -36,21 +36,25 @@ const ART = [
 const POST = boil("M 141 470 C 139 380 143 250 141 96 C 142 89 145 83 150 75 C 155 83 159 89 160 96 C 158 250 161 380 160 470", "post");
 
 // The three boards. Each is a plank with one pointed end and one notched end, nailed to the post.
-const SIGNS: { id: RoleChoice; board: string[]; x: number; y: number; tilt: number; nails: [number, number]; push: number }[] = [
+// `hit` is a non-overlapping transparent hit rect enabled only on phones so every sign meets >= 44 px tap height.
+const SIGNS: { id: RoleChoice; board: string[]; x: number; y: number; tilt: number; nails: [number, number]; push: number; hit: [number, number, number, number] }[] = [
   {
     id: "software",
     board: boil("M 108 104 C 170 100 240 99 298 96 C 310 105 322 115 332 124 C 322 134 311 144 300 152 C 240 154 170 155 110 156 C 114 147 118 138 122 130 C 118 121 113 112 108 104 Z", "b1"),
     x: 218, y: 127, tilt: -2.2, nails: [111, 147], push: 6,
+    hit: [104, 70, 232, 91],
   },
   {
     id: "embedded",
     board: boil("M 26 206 C 36 196 47 187 58 178 C 120 175 190 174 250 172 C 246 181 241 190 237 199 C 242 208 247 217 252 226 C 190 229 120 230 60 232 C 48 224 37 215 26 206 Z", "b2"),
     x: 146, y: 203, tilt: -1.6, nails: [184, 221], push: -6,
+    hit: [22, 161, 234, 90],
   },
   {
     id: "ai",
     board: boil("M 112 260 C 170 257 230 256 286 254 C 297 263 308 272 318 281 C 308 290 298 299 288 308 C 230 310 170 311 114 312 C 118 303 122 295 125 286 C 121 277 116 268 112 260 Z", "b3"),
     x: 216, y: 283, tilt: -1.8, nails: [268, 302], push: 6,
+    hit: [108, 251, 214, 91],
   },
 ];
 
@@ -161,6 +165,7 @@ export default function HeroScene() {
               onFocus={() => point(true)}
               onBlur={() => point(false)}
             >
+              <rect className="sign-hit" x={s.hit[0]} y={s.hit[1]} width={s.hit[2]} height={s.hit[3]} aria-hidden="true" />
               <g className="sign-plank">
                 {BOILS.map((v) => (
                   <path key={v} className={`board boil-g boil-g${v}`} d={s.board[v]} />

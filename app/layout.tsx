@@ -41,7 +41,7 @@ const hand = Shantell_Sans({
   display: "swap",
 });
 
-export const viewport: Viewport = { themeColor: "#f7f8f5" };
+export const viewport: Viewport = { themeColor: "#f7f8f5", viewportFit: "cover" };
 
 const person = {
   "@context": "https://schema.org",

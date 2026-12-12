@@ -14,6 +14,10 @@ type ReelProps = {
 };
 
 const READING_LINE = 0.5;
+// Cap the reading line so 1440px-tall monitors do not start inside beat 0 at scrollY 0;
+// identical to 0.5 * vh on 800-1080px screens.
+const MAX_READING_LINE = 560;
+const readingLine = () => Math.min(window.innerHeight * READING_LINE, MAX_READING_LINE);
 const FORM_CONTROL = 'input, textarea, select, [contenteditable], [role="slider"], [role="spinbutton"], [role="listbox"]';
 const SPACE_INTERACTIVE = `${FORM_CONTROL}, button, a[href], summary, [role="button"], [role="tab"], [role="link"], [role="checkbox"], [role="switch"], [role="radio"]`;
 
@@ -32,9 +36,9 @@ export default function Reel({ beats, figure: F, title, caption }: ReelProps) {
     freeRef.current = free;
   }, [free]);
 
-  // Sticky storytelling only on wide screens; narrow screens get the figure once, free.
+  // Sticky storytelling only at desktop rail width (>= 1000 px); narrower screens get the figure once, free.
   useEffect(() => {
-    const mq = matchMedia("(min-width: 900px)");
+    const mq = matchMedia("(min-width: 1000px)");
     const sync = () => {
       if (!mq.matches && document.activeElement === tryBtn.current) {
         stage.current?.focus({ preventScroll: true });
@@ -53,7 +57,14 @@ export default function Reel({ beats, figure: F, title, caption }: ReelProps) {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const line = window.innerHeight * READING_LINE;
+      if (window.scrollY <= 4) {
+        if (!freeRef.current && document.activeElement === tryBtn.current) {
+          stage.current?.focus({ preventScroll: true });
+        }
+        setActive(null);
+        return;
+      }
+      const line = readingLine();
       let index = 0;
       for (const item of items) {
         const { top, bottom } = item.getBoundingClientRect();
@@ -107,7 +118,7 @@ export default function Reel({ beats, figure: F, title, caption }: ReelProps) {
 
       const dir = isPageDown || (isSpace && !e.shiftKey) ? 1 : -1;
       const vh = window.innerHeight;
-      const line = vh * READING_LINE;
+      const line = readingLine();
       const curY = window.scrollY;
 
       const ranges = Array.from(items, (item) => {
